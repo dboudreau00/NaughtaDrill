@@ -1,0 +1,10 @@
+# test output
+/.e2e-out/
+*.log
+
+# editor and OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+node_modules/

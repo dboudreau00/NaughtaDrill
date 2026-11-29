@@ -1,0 +1,14 @@
+{
+  "name": "naughtadrill",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Run a tabletop or technical exercise from one offline HTML file and keep a sealed record of it.",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check",
+    "test": "node --test \"test/*.test.mjs\"",
+    "e2e": "node test/e2e.mjs"
+  }
+}
