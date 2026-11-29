@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.0
+
+Pixel theme.
+
+- New visual theme from the Pixel Experience design: near-black panels, dot-grid
+  background, amber accent, monospace uppercase labels, square status marks.
+- Home opens with a headline and a dot-matrix sign that reads THIS IS NOT A
+  DRILL and flips to THIS IS A DRILL every few seconds (still, with reduced motion).
+- Run bar shows inject progress as a row of blocks.
+- No change to the scenario, session or evidence formats.
+
 ## 0.1.0
 
 First version.

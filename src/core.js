@@ -5,7 +5,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '0.1.0';
+  const VERSION = '2.0.0';
   const SCENARIO_SCHEMA = 'naughtadrill.scenario/1';
   const SESSION_SCHEMA = 'naughtadrill.session/1';
   const EVIDENCE_SCHEMA = 'naughtadrill.evidence/1';
