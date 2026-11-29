@@ -1,0 +1,2755 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-src about:; base-uri 'none'; form-action 'none'">
+<title>NaughtaDrill</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='%23f2a93b' stroke-width='2.4'/%3E%3Cpath d='M12 7v5.5l3.2 2' fill='none' stroke='%23f2a93b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style id="app-css">
+:root{color-scheme:dark;--bg:#0e1116;--panel:#151a21;--panel2:#1b212a;--line:#2a313b;--text:#e7eaee;--muted:#8e99a8;--accent:#f2a93b;--accent-ink:#1a1204;--ok:#4cc38a;--bad:#ef6b6b;--info:#6aa8ff;--focus:#8fbaff;--r:6px;--mono:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;--sans:ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light;--bg:#f3f4f6;--panel:#fff;--panel2:#eef0f3;--line:#d6dae0;--text:#14181d;--muted:#5b6574;--accent:#a05306;--accent-ink:#fff;--ok:#1b7a50;--bad:#bd3636;--info:#1d5cb8;--focus:#1d5cb8}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:7px 9px}
+input[type=checkbox]{width:auto}
+textarea{resize:vertical}
+input:disabled,select:disabled,textarea:disabled{opacity:.6}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+h1,h2,h3{line-height:1.25}
+p{margin:0 0 .6em}
+ul{margin:0 0 .6em}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.strong{font-weight:600}
+.nowrap{white-space:nowrap}
+.right{text-align:right}
+.pad{padding:12px 0}
+.spacer{flex:1}
+.grow{flex:1;min-width:140px}
+.narrow{width:110px;flex:none}
+.mid{width:200px;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:8px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;border:0;background:none;font-weight:700;font-size:16px;cursor:pointer;padding:4px 6px;border-radius:var(--r)}
+.logo{display:inline-flex;color:var(--accent)}
+.ex{display:flex;gap:10px;align-items:center;min-width:0;margin-left:10px;padding-left:14px;border-left:1px solid var(--line)}
+.ex-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:44vw}
+.clock{font-size:15px;padding:2px 8px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2)}
+.tabs{display:flex;gap:2px;padding:0 20px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs[hidden]{display:none}
+.tab{border:0;background:none;padding:10px 14px;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer}
+.tab.on{color:var(--text);border-bottom-color:var(--accent)}
+.tab:disabled{opacity:.4;cursor:default}
+#main{max-width:1500px;margin:0 auto;padding:20px;outline:none}
+
+.stack{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card h2{margin:0 0 10px;font-size:15px}
+.card h3{margin:10px 0 6px;font-size:13px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.card-head h2{margin:0}
+.grid2,.grid3,.grid4{display:grid;gap:12px}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.grid2.tight{gap:8px}
+.setup{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+.setup>.side{position:sticky;top:112px;max-height:calc(100vh - 128px);overflow-y:auto}
+.rowline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rowline.end{justify-content:flex-end}
+.rowline.add{margin-top:8px}
+.rows{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.hint{font-size:12px;color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.check{display:inline-flex;gap:6px;align-items:center}
+.lockline{display:inline-flex;gap:6px;align-items:center}
+.sect{font-size:15px;margin:0 0 10px}
+.foot{text-align:center;margin-top:6px}
+.addform{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.obj{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.obj .grow{display:flex;flex-direction:column;gap:8px}
+.obj-rate{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.obj-rate .grid2{flex-basis:100%}
+.start .btn{margin-bottom:8px}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);background:var(--panel2);border-radius:var(--r);cursor:pointer;white-space:nowrap;transition:background-color .12s,border-color .12s}
+.btn:hover:not(:disabled){border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.btn.ghost{background:none;border-color:transparent}
+.btn.ghost:hover:not(:disabled){background:var(--panel2)}
+.btn.sm{padding:3px 8px;font-size:12px}
+.btn.big{padding:11px 18px;font-size:15px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn kbd{font:11px/1.4 var(--mono);padding:0 5px;margin-left:2px;border:1px solid currentColor;border-radius:4px;background:none;color:inherit;opacity:.6}
+.tblwrap{overflow-x:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0}
+.stat{padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2)}
+.stat dt{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.stat dd{margin:3px 0 0;font-size:16px;font-weight:600}
+.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.i.fill{fill:currentColor;stroke-width:1}
+
+.chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted);background:var(--panel2)}
+.chip.state.running,.chip.technical,.chip.strength{color:var(--ok);border-color:var(--ok)}
+.chip.state.paused,.chip.prio.high,.chip.gap{color:var(--accent);border-color:var(--accent)}
+.chip.state.debrief{color:var(--info);border-color:var(--info)}
+.chip.state.sealed{color:var(--text);border-color:var(--text)}
+.chip.link,.chip.filt{cursor:pointer;font:inherit;font-size:12px}
+.chip.filt.on{color:var(--text);border-color:var(--accent)}
+
+.tbl{width:100%;border-collapse:collapse}
+.tbl th,.tbl td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.tbl.keys td:first-child{width:120px}
+kbd{font:12px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 6px;background:var(--panel2)}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.sc{display:flex;flex-direction:column;gap:8px}
+.sc h3{margin:0;font-size:16px}
+.sc-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sc>.btn,.sc>span{align-self:flex-start;margin-top:auto}
+.clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);margin:0}
+
+.runwrap{display:flex;flex-direction:column;gap:14px}
+.runbar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);flex-wrap:wrap}
+.big-clock{font-size:26px;font-weight:600;margin-right:6px}
+.run{display:grid;grid-template-columns:300px minmax(0,1fr) 380px;gap:14px;align-items:start}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.col-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.col-head h2{margin:0;font-size:15px}
+.col-actions{display:flex;gap:8px;flex-wrap:wrap}
+.adhoc{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.injects{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.inj{display:flex;width:100%;align-items:center;gap:10px;text-align:left;padding:8px 10px;border:1px solid var(--line);border-left:3px solid var(--line);border-radius:var(--r);background:var(--panel);cursor:pointer;transition:background-color .12s,border-color .12s}
+.inj:hover{border-color:var(--muted)}
+.inj.focus{background:var(--panel2);border-color:var(--muted)}
+.inj.released{border-left-color:var(--ok)}
+.inj.due{border-left-color:var(--accent)}
+.inj.skipped{opacity:.55}
+.inj-state{display:flex;color:var(--muted)}
+.inj.released .inj-state{color:var(--ok)}
+.inj.due .inj-state{color:var(--accent)}
+.inj-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.inj-title{font-weight:600;line-height:1.25}
+.inj-sub{font-size:12px;color:var(--muted)}
+.inj-when{font-size:12px;color:var(--muted)}
+.spot{border-left:3px solid var(--accent)}
+.card .inj-h{font-size:22px;margin:8px 0 4px}
+.body p{font-size:15px;line-height:1.6;margin:0 0 .7em}
+.fac{border-style:dashed}
+.fac ul{padding-left:18px}
+.explist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.explist li{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ex-t{flex:1;min-width:200px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;flex:none}
+.seg-b{border:0;border-right:1px solid var(--line);background:var(--panel2);padding:4px 10px;cursor:pointer}
+.seg-b:last-child{border-right:0}
+.seg-b:disabled{opacity:.5;cursor:default}
+.seg-b[aria-pressed=true].done,.seg-b[aria-pressed=true].r-met{background:var(--ok);color:#06130d}
+.seg-b[aria-pressed=true].partial,.seg-b[aria-pressed=true].r-partial{background:var(--accent);color:var(--accent-ink)}
+.seg-b[aria-pressed=true].missed,.seg-b[aria-pressed=true].r-not_met{background:var(--bad);color:#190606}
+:root[data-theme=light] .seg-b[aria-pressed=true].done,:root[data-theme=light] .seg-b[aria-pressed=true].r-met,
+:root[data-theme=light] .seg-b[aria-pressed=true].missed,:root[data-theme=light] .seg-b[aria-pressed=true].r-not_met{color:#fff}
+.composer{display:flex;flex-direction:column;gap:10px}
+.composer .card-head{margin-bottom:0}
+.tagrow{display:flex;flex-wrap:wrap;gap:6px}
+.tagb{padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);cursor:pointer;font-size:12px}
+.tagb[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.tagb:disabled{opacity:.5;cursor:default}
+.log{list-style:none;margin:0;padding:0}
+.log-i{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.log-t{display:flex;flex-direction:column;color:var(--muted);font-size:12px;padding-top:2px;min-width:56px}
+.log-n{font-size:11px;opacity:.75}
+.log-b{flex:1;min-width:0}
+.log-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kind{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.log-i.decision .kind{color:var(--accent)}
+.log-x{margin:2px 0 0;overflow-wrap:anywhere}
+.log-i.clock .log-x,.log-i.expect .log-x{color:var(--muted)}
+.amend{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+
+.report{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.report-frame{width:100%;height:calc(100vh - 150px);min-height:480px;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.report-side{position:sticky;top:110px}
+.exports{display:flex;flex-direction:column;gap:8px}
+.exports .btn{justify-content:flex-start}
+.ready{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px}
+.ready li{display:flex;align-items:center;gap:8px}
+.ready .ok{color:var(--ok)}
+.ready .todo{color:var(--muted)}
+.hashrow{display:flex;flex-direction:column;gap:3px;margin:10px 0}
+.hashval{display:flex;gap:6px;align-items:flex-start}
+.hashrow code{flex:1;min-width:0;font:12px var(--mono);word-break:break-all;background:var(--panel2);padding:6px 8px;border-radius:var(--r);border:1px solid var(--line)}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.ck{display:flex;gap:10px;align-items:flex-start}
+.ck.ok .i{color:var(--ok)}
+.ck.bad .i{color:var(--bad)}
+h2.okh,h2.badh{display:flex;gap:8px;align-items:center}
+h2.okh{color:var(--ok)}
+h2.badh{color:var(--bad)}
+.drop{border-style:dashed}
+.hashin{max-width:640px;margin:0 0 12px}
+.hashin input{font-family:var(--mono)}
+.empty{text-align:center;padding:36px 16px}
+
+.room{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;padding:4vh 5vw;background:#05070a;color:#f2f4f7}
+.room-inner{display:flex;flex-direction:column;flex:1;min-height:0}
+.room-top{display:flex;justify-content:space-between;align-items:center;gap:16px;color:#9aa6b6;font-size:clamp(14px,1.6vw,22px)}
+.room-ex{display:inline-block;margin-right:14px;padding:1px 10px;border:1px solid #f2a93b;border-radius:4px;color:#f2a93b;font-size:.7em;letter-spacing:.14em;text-transform:uppercase;vertical-align:middle}
+.room-clock{font-size:clamp(20px,3vw,44px);color:#f2f4f7}
+.room-main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2vh}
+.room-main h1{font-size:clamp(32px,5.5vw,84px);line-height:1.1;margin:0}
+.room-main.idle h1{color:#6f7b8b}
+.room-meta{color:#f2a93b;font-size:clamp(14px,1.8vw,26px);letter-spacing:.08em;text-transform:uppercase}
+.room-from{color:#9aa6b6;font-size:clamp(16px,1.8vw,26px);margin:0}
+.room-body p{font-size:clamp(20px,2.6vw,40px);line-height:1.4;margin:0 0 .6em;max-width:60ch}
+.room-foot{display:flex;gap:12px;flex-wrap:wrap;color:#6f7b8b;font-size:clamp(12px,1.3vw,18px)}
+.room-prev{border:1px solid #232a33;border-radius:999px;padding:2px 12px}
+.btn.room-close{position:absolute;top:2vh;right:2vw;opacity:.35;background:none;color:#f2f4f7}
+.btn.room-close:hover,.btn.room-close:focus{opacity:1}
+body.room-win{margin:0;background:#05070a}
+
+.dlg{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--text);padding:20px;max-width:520px;width:calc(100% - 32px)}
+.dlg::backdrop{background:rgba(0,0,0,.6)}
+.dlg h2{margin:0 0 10px;font-size:17px}
+.dlg-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.errs{margin:0;padding-left:18px}
+#toasts{position:fixed;right:16px;bottom:16px;z-index:200;display:flex;flex-direction:column;gap:8px}
+.toast{max-width:360px;padding:9px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.toast.error{border-color:var(--bad)}
+
+@media (min-width:1181px){
+  .run{grid-template-rows:minmax(0,1fr);height:max(440px,calc(100vh - 222px));align-items:stretch}
+  .run>.col{min-height:0;overflow-y:auto;padding-right:6px;scrollbar-gutter:stable}
+}
+@media (max-width:1180px){
+  .run{grid-template-columns:280px minmax(0,1fr)}
+  .run>#run-right{grid-column:1 / -1}
+}
+@media (max-width:860px){
+  .setup,.report,.run{grid-template-columns:1fr}
+  .setup>.side{position:static;max-height:none;overflow:visible}
+  .grid2,.grid3,.grid4{grid-template-columns:1fr}
+  .report-side{position:static}
+  .report-frame{height:70vh}
+  .ex{display:none}
+  #main{padding:12px}
+  .top{padding:6px 12px;gap:6px}
+  .tabs{padding:0 12px}
+  .big-clock{font-size:22px}
+}
+@media (max-width:560px){
+  .top .btn>span,.runbar .btn>kbd,.col-actions .btn>kbd{display:none}
+  .cards{grid-template-columns:1fr}
+  .room-top{flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script id="builtin-scenarios" type="application/json">[{"schema":"naughtadrill.scenario/1","id":"identity-provider-untrusted","version":"1.0.0","title":"The identity provider cannot be trusted","kind":"tabletop","summary":"In the small hours an administrator account in the single sign-on platform is used by someone else. The attacker leaves persistence behind, the vendor warns that signing keys may have been exposed, and the chat and ticketing platforms sit behind the same identity provider. The room has to coordinate without its normal tools, reach break-glass access, order its rotations, and re-establish trust without helping a social engineer.","duration":100,"audience":"Incident commander, security, identity administration, IT operations, engineering, customer success, communications and an executive sponsor","assumptions":["This is an exercise. No production system is touched.","Assume email, chat and the ticket system are readable by the attacker from the second inject onward.","Use your real contact lists and break-glass procedures. If they live in the platform under attack, say so.","Log decisions as they are made, with the reason."],"roles":[{"id":"ic","name":"Incident commander"},{"id":"sec","name":"Security lead"},{"id":"idadmin","name":"Identity administrator"},{"id":"it","name":"IT operations"},{"id":"eng","name":"Engineering lead"},{"id":"cs","name":"Customer success"},{"id":"comms","name":"Communications"},{"id":"exec","name":"Executive sponsor"}],"objectives":[{"id":"oob","text":"Reach each other without the platform under attack.","criterion":"An out-of-band contact list is used and the channel is named within 15 minutes of the fourth inject."},{"id":"breakglass","text":"Contain the compromise without losing the ability to respond.","criterion":"Break-glass access is located and used by a named, authorized person, and its use is recorded."},{"id":"rotation","text":"Decide the order of credential and token rotation.","criterion":"A written order of operations covers the identity provider, privileged accounts, service credentials and integrations, with an owner for each group."},{"id":"customers","text":"Decide what customers and staff are told.","criterion":"One customer message is approved and the customer-facing teams use the same wording."},{"id":"reverify","text":"Re-establish trust safely.","criterion":"The help desk has written re-verification rules that resist impersonation, including a second approver for executives."}],"injects":[{"id":"midnight-approval","at":0,"clock":"Tue 02:10","phase":"Detection","title":"A midnight approval","from":"Security monitoring","body":"An alert shows that an administrator in the identity provider approved an MFA prompt at 01:58 and then signed in from a country where the company has no staff. The administrator is on holiday and says they approved nothing.","roles":["sec","idadmin"],"tags":[],"questions":["Who gets woken up, in what order, and how?","What do you do with the account in the next ten minutes?"],"expect":["The account is suspended and its sessions are revoked","The security lead and identity administrator are reached by phone or another channel outside email and chat"],"notes":"Ask how the on-call person knows who to call at 02:10 and where that list lives."},{"id":"new-app","at":10,"clock":"Tue 02:40","phase":"Detection","title":"A new application with mailbox access","from":"Identity administrator","body":"A review of recent changes finds an application registered at 02:05 with permission to read every mailbox and to act without a signed-in user. It was registered by the same holiday administrator. A second, older registration with similar rights is also present, and nobody can say who owns it.","roles":["sec","idadmin"],"tags":[],"questions":["What else could the attacker have created that you would not see in a mailbox?","How do you search the identity provider itself for persistence?"],"expect":["The new application registration is disabled and its credentials are revoked","Federation settings, trusted domains, conditional access policies and admin role assignments are reviewed"],"notes":"Persistence hides in application registrations, federation trusts, role assignments, certificates, service principals and mail rules. Listen for whether the team has a list of these places."},{"id":"vendor-advisory","at":20,"clock":"Tue 03:15","phase":"Decision","title":"The vendor advisory","from":"Identity provider vendor","body":"The vendor publishes an advisory. Under some conditions a signing key may have been exposed, and customers should assume previously issued tokens could be forged until keys are rotated. Rotating signs everyone out of every connected application.","roles":["ic","idadmin","exec","eng"],"tags":["third-party"],"questions":["Do you rotate now, in the middle of the night, or wait? Who decides?","What breaks when everyone is signed out?"],"expect":["A named person decides when to rotate","Business impact of a global sign-out is discussed before the change"],"notes":"Nobody knows yet whether the advisory applies to the company. The point is to decide under uncertainty and to write down why."},{"id":"is-chat-read","at":30,"clock":"Tue 03:40","phase":"Coordination","title":"Is anyone reading our chat?","from":"Facilitator","body":"Someone points out that the incident channel and the incident ticket both sit behind the same identity provider. A message appears in the incident channel from the suspended administrator's account: 'who is on the bridge?'","roles":["ic","sec"],"tags":["communicate"],"questions":["Where does the conversation move, and how does everyone find out without using the old channel?","What have you already written in that channel that the attacker may now know?"],"expect":["An out-of-band channel and contact list are used","The room agrees what can be said where from now on"],"notes":"Check that the printed or offline contact list exists and is current. The usual failure is a list that lives in the same tenant."},{"id":"break-glass","at":40,"clock":"Tue 04:10","phase":"Containment","title":"Break glass","from":"Identity administrator","body":"To remove the attacker you need an administrator who cannot be locked out by the sign-out. Two break-glass accounts exist, but one password is in a vault that requires single sign-on, and the other is held by someone who left in March.","roles":["idadmin","sec","ic"],"tags":["contain"],"questions":["Who can reach break-glass credentials without the identity provider?","How do you use them, and how do you record that you did?"],"expect":["Break-glass credentials are retrieved by a named, authorized person","Use is recorded and the credentials are rotated afterward"],"notes":"Expect this to produce a real finding. Ask when break-glass was last tested end to end."},{"id":"nobody-signs-in","at":50,"clock":"Tue 05:00","phase":"Impact","title":"Nobody can sign in to anything","from":"IT operations","body":"Containment has signed everyone out. Engineers cannot reach the cloud console because it uses single sign-on only. Support cannot see the ticket queue. A scheduled production release is due at 07:00.","roles":["eng","it","ic","exec"],"tags":[],"questions":["How do engineers reach production in an emergency?","Do you stop the release? Who decides?"],"expect":["The release is paused or explicitly approved","Emergency access to production exists without the identity provider"],"notes":"List the dependencies on the identity provider out loud. It is usually longer than anyone expects."},{"id":"rotation-order","at":60,"clock":"Tue 07:30","phase":"Recovery","title":"Which secrets do we rotate first?","from":"Security lead","body":"The attacker may have read mail and chat for several hours. Over the years, passwords, API keys and signing secrets have been pasted into both. The team has a long list and not enough people.","roles":["sec","eng","it"],"tags":["recover"],"questions":["What is the order of rotation, and why?","Who owns each group, and how do you know it is done?"],"expect":["A written order of operations is produced","An owner is assigned to each group","Completion is tracked somewhere the attacker cannot edit"],"notes":"A good answer starts with the identity provider and privileged accounts, then service credentials, then integrations."},{"id":"customers-ask","at":70,"clock":"Tue 09:00","phase":"Communications","title":"Customers ask","from":"Customer success","body":"Three customers who connect to your product with single sign-on have emailed. Are their users' sessions and data safe? One asks whether they should switch off the integration.","roles":["cs","comms","exec"],"tags":["notify","communicate"],"questions":["What do you know, what do you not know, and what do you say?","Who approves what goes to customers?"],"expect":["One customer message is drafted and approved","Customer-facing teams use the same wording"],"notes":"Say what is known and what is not. Check that nobody promises that no customer data was accessed."},{"id":"help-desk-attack","at":80,"clock":"Tue 11:00","phase":"Recovery","title":"Restoring trust, one person at a time","from":"Help desk","body":"Staff are locked out and queuing at the help desk. Calls arrive from people claiming to be executives who lost their phones and need a reset. Two of the voices do not sound right.","roles":["it","idadmin","sec"],"tags":[],"questions":["How do you verify identity when your usual checks are the thing under attack?","Who may approve a reset for an executive?"],"expect":["Identity re-verification rules are issued to the help desk","Executive resets need a second verified approver"],"notes":"Impersonating the help desk is the likeliest second attack. Look for a rule that does not depend on anything the attacker can read."},{"id":"what-do-we-know","at":90,"clock":"Wed 09:00","phase":"Closing","title":"What can we say we know?","from":"Executive sponsor","body":"The board chair asks for a plain account: what was accessed, what was not, and how confident you are. Logs from the period were stored in the same tenant and the retention window is short.","roles":["exec","sec","ic"],"tags":["legal"],"questions":["What can you state with confidence, and what can you not yet rule out?","What evidence would change your answer?"],"expect":["The briefing separates known facts from unknowns","Log retention and evidence preservation are discussed"],"notes":"Close by asking what would have helped most in the first hour."}],"disclaimer":"All names and events are fictional. Confirm any legal or contractual question with counsel."},{"schema":"naughtadrill.scenario/1","id":"ransomware-backup-tamper","version":"1.0.0","title":"Ransomware with data theft and doubtful backups","kind":"tabletop","summary":"A Monday morning ransomware event on the file servers. The attackers also stole data, and the backups turn out to be less trustworthy than anyone believed. The room works through declaring the incident, protecting backups, the privacy assessment, communications, third parties, the payment question and the restore order.","duration":120,"audience":"Incident commander, security, IT operations, legal, privacy, communications and an executive sponsor","assumptions":["This is an exercise. No production system is touched.","Use your real plans, contact lists and tools where you can. Say out loud when you would have to look something up.","Log decisions as they are made, with the reason.","Gaps are the product of the exercise. Nobody is being graded."],"roles":[{"id":"ic","name":"Incident commander"},{"id":"sec","name":"Security lead"},{"id":"it","name":"IT operations"},{"id":"legal","name":"Legal counsel"},{"id":"priv","name":"Privacy officer"},{"id":"comms","name":"Communications"},{"id":"exec","name":"Executive sponsor"},{"id":"hr","name":"HR lead"}],"objectives":[{"id":"declare","text":"Declare the incident and name an incident commander.","criterion":"An incident is declared and a commander is named within 15 minutes of the first inject."},{"id":"backups","text":"Decide how to protect and verify the backups.","criterion":"The team names which backup copy it trusts, who verifies it, and confirms no restore starts before that check."},{"id":"privacy","text":"Decide whether personal information is involved and who owns the notification decision.","criterion":"A named person owns the privacy assessment, and the decision and its reasoning are logged."},{"id":"comms","text":"Coordinate internal and external communications.","criterion":"One approved holding statement exists and a single spokesperson is named."},{"id":"restore","text":"Agree the restore order.","criterion":"Restoration order is agreed against business impact and recorded with the person who approved it."}],"injects":[{"id":"shared-drives","at":0,"clock":"Mon 07:50","phase":"Detection","title":"Shared drives will not open","from":"Service desk","body":"Eleven calls in 20 minutes. Staff in finance and operations cannot open files on the shared drives, and some files now end in an extension nobody recognizes. The service desk lead asks what to tell people.","roles":["it","sec"],"tags":[],"questions":["Who decides that this is more than an outage?","What does the service desk say to callers right now?"],"expect":["Service desk is told not to restart or reimage affected machines","The security lead is engaged and an incident ticket is opened"],"notes":"Let the room settle on who the first call goes to. Note whether anyone thinks about preserving evidence before restarting machines."},{"id":"edr-alert","at":8,"clock":"Mon 08:05","phase":"Detection","title":"Endpoint alert and an unexpected admin login","from":"Security operations","body":"The endpoint tool shows mass file renaming on two file servers. A domain administrator account signed in at 03:12 from a workstation that account does not normally use. Nobody on the admin team recognizes the activity.","roles":["sec","it","ic"],"tags":[],"questions":["Do you declare an incident now, and who is the incident commander?","Do you disable the admin account, isolate the servers, or both? What does each cost?","Who needs to know in the next 15 minutes?"],"expect":["An incident is declared and a commander is named","The suspect admin account is disabled and its credentials reset","Affected servers are isolated from the network without being powered off"],"notes":"Isolation versus shutdown is the usual debate. Powering off loses memory evidence, and leaving servers connected spreads damage. Ask for the reasoning and do not hand over an answer."},{"id":"ransom-note","at":18,"clock":"Mon 08:30","phase":"Impact","title":"Ransom note and a deadline","from":"Security lead","body":"A ransom note appears on the file servers. It claims the attackers copied data before encrypting it and will publish it on a leak site if payment is not made within 72 hours. It links to a private chat and names HR and Finance as examples of what they hold.","roles":["ic","exec","legal"],"tags":["legal"],"questions":["Who may contact the attackers, if anyone, and who decides?","Who do you call first on the legal side, and what do you not put in writing yet?","What do you tell the executive team in the first briefing?"],"expect":["A first executive briefing is scheduled","Counsel is engaged before any contact with the attackers","Nobody opens the attackers' link from a corporate device"],"notes":"Counsel engagement and privilege are a common gap. Ask who holds the retainer and the phone number at 08:30 on a Monday."},{"id":"backups-not-trusted","at":28,"clock":"Mon 09:10","phase":"Recovery","title":"The backups are not what you thought","from":"IT operations","body":"The backup administrator reports that the console shows the last nine nights as successful, but the catalog for the file servers has been deleted and the repository volume was mounted read-write from the compromised network. One copy went to a cloud bucket last Friday. Nobody has tested a restore from that copy in the last year.","roles":["it","sec","ic"],"tags":[],"questions":["Which copy do you trust, and how will you know? Who verifies it?","What is your recovery time target for the file servers, and does this change it?","What happens to tonight's backup job?"],"expect":["The team recognizes that on-network backups cannot be trusted until checked","Someone owns verifying the offline or cloud copy before any restore","The next backup job is paused so it cannot overwrite a good copy"],"notes":"This inject tests the backup policy. Listen for whether anyone can name the date of the last real restore test."},{"id":"data-left","at":40,"clock":"Mon 10:00","phase":"Privacy","title":"Data left the building","from":"Forensics lead","body":"The forensics contractor found that about 190 GB left the network over four days through an unfamiliar tunnel. File listings from the HR share and one customer folder are in the attackers' staging area. The HR share holds employee records, including payroll banking details. The customer folder holds contracts and some customer contact lists.","roles":["priv","legal","ic"],"tags":["privacy","legal"],"questions":["Is this a breach of security safeguards involving personal information? Who decides, and on what information?","What do you need to know to judge the risk of harm, and how long will that take?","Which regulators, customers and individuals could be involved, and who keeps that list?","Where is the incident recorded, and who maintains the register?"],"expect":["A named person owns the privacy assessment","The notification decision and its reasoning are recorded, even if the decision is to wait for more facts","The incident is added to the breach or confidentiality incident register"],"notes":"Prompts, not legal advice. Federal private sector law in Canada (PIPEDA) asks organizations to report breaches of security safeguards that pose a real risk of significant harm as soon as feasible, to tell affected individuals, and to keep a record of every breach. Quebec's private sector law asks for a confidentiality incident register and for notice to the regulator and affected people when there is a risk of serious injury. Other provinces and sectors differ. Check current requirements with counsel before the exercise and put the answers on the wall."},{"id":"reporter","at":52,"clock":"Mon 11:15","phase":"Communications","title":"A reporter asks questions","from":"Communications","body":"A reporter from a trade publication emails the general inbox and the CEO's assistant. They have seen a leak site post naming the company and want a comment by 3 p.m. In the staff chat, an employee asks whether it is true that payroll data was stolen.","roles":["comms","exec","legal","hr"],"tags":["communicate"],"questions":["Who speaks for the company, and what do they say?","What do you tell staff, and through which channel, knowing the attackers may be reading it?","What is your holding statement and who approved it?"],"expect":["A single spokesperson is named","A holding statement is approved by legal before release","Staff are told through a channel that is not on the affected network"],"notes":"Watch whether the room coordinates over the compromised chat. That sets up the out-of-band question."},{"id":"insurer-customer","at":62,"clock":"Mon 12:30","phase":"Third parties","title":"Insurer, customer and a contract clock","from":"Executive sponsor","body":"The cyber insurance policy requires notice promptly and consent before some costs are incurred. A large customer's security contact has emailed after hearing rumors. Their contract says they must be told of any incident involving their data within a number of hours that the contract manager is now looking up.","roles":["legal","exec","ic"],"tags":["legal","notify"],"questions":["Who reads the contracts and the insurance policy, and how fast?","When does the clock start: detection, confirmation, or awareness that customer data was involved?","What do you tell the customer now?"],"expect":["The insurer is notified","Contract notification terms are found and the earliest deadline is identified","A customer response is drafted and approved before it is sent"],"notes":"Set the customer clock for the exercise, for example 48 hours from awareness, and write it where everyone can see it."},{"id":"pay-or-not","at":72,"clock":"Mon 14:00","phase":"Decision","title":"Pay or not?","from":"Executive sponsor","body":"The CEO asks for a recommendation on whether to pay. The attackers have posted a proof-of-life sample and offered 24 more hours if the chat is opened today.","roles":["exec","legal","ic","sec"],"tags":["legal"],"questions":["What do you need to know before anyone answers, and who has to be in the conversation?","What would paying change, and what would it leave unchanged?","How is a decision like this recorded, and who signs it?"],"expect":["The decision is escalated to the executive sponsor with legal, insurer and law enforcement input","The reasoning is recorded whatever is decided"],"notes":"Do not push toward an answer. Payment decisions involve legal advice, sanctions screening, insurer consent and law enforcement guidance. The exercise tests whether the team knows who to ask."},{"id":"restore-day","at":82,"clock":"Tue 09:00","phase":"Recovery","title":"Restore day","from":"IT operations","body":"The cloud copy from Friday verifies clean. Restoring everything takes about three days, and the most critical systems could be back in one. Finance needs payroll processed on Thursday. Operations wants its shared drives first. Security wants the servers rebuilt before anything is restored to them.","roles":["it","ic","exec","sec"],"tags":["recover"],"questions":["Who sets the restore order, and on what basis?","How do you avoid restoring the attacker's access along with the data?","What do you tell the people who will wait?"],"expect":["Restore order is agreed against business impact and recorded","Servers are rebuilt or verified clean before restored data is attached","Staff receive an expected timeline"],"notes":"Compare the restore order with the tiers in the continuity plan. Do they match what the business asked for this morning?"},{"id":"four-days-later","at":90,"clock":"Fri 10:00","phase":"Closing","title":"Four days later","from":"Facilitator","body":"Systems are back. The forensic report says the attackers came in through a VPN account without MFA that belonged to a contractor. Two customers have asked for a written account of what happened, and a regulator has sent a request for information.","roles":["ic","priv","legal","exec"],"tags":["privacy","notify"],"questions":["What is the first thing you change, and who owns it?","What do you owe each party that has asked?","What would you do differently in the first hour?"],"expect":["At least three actions with owners and dates are written down","Notification and reporting decisions are confirmed in writing","A post-incident review is scheduled"],"notes":"Close by asking each role for one thing that worked and one thing that did not."}],"disclaimer":"All names and events are fictional. Legal prompts are discussion aids, not legal advice. Confirm current requirements with counsel before the exercise."},{"schema":"naughtadrill.scenario/1","id":"regional-outage-failover","version":"1.0.0","title":"Regional outage and failover","kind":"technical","summary":"The primary cloud region degrades on a Wednesday morning. Responders decide on a failover, read the replica lag, run the runbook step by step, hit a dependency nobody listed, and then measure what actually happened against the recovery targets. Built for a technical exercise: the facilitator times the steps and the recovery targets are recorded as evidence.","duration":90,"audience":"Incident commander, site reliability, database owner, engineering, support, communications and an executive sponsor","assumptions":["Run against a non-production copy, or inside an agreed window, if any step is performed live.","Read each runbook step aloud before doing it. Mark any step the runbook does not describe as a gap.","The facilitator times each step with a decision or a note. Record the recovery targets before the start.","Log decisions as they are made, with the reason."],"roles":[{"id":"ic","name":"Incident commander"},{"id":"sre","name":"Site reliability lead"},{"id":"dba","name":"Database owner"},{"id":"eng","name":"Engineering lead"},{"id":"cs","name":"Support lead"},{"id":"comms","name":"Communications"},{"id":"exec","name":"Executive sponsor"}],"objectives":[{"id":"declare","text":"Declare the incident and name a commander.","criterion":"The incident is declared and a commander is named within 10 minutes of the first alert."},{"id":"decide","text":"Decide on failover using written criteria.","criterion":"A failover decision is made against the runbook criteria and logged within 20 minutes of the first alert."},{"id":"rto","text":"Meet the recovery time target.","criterion":"Service is restored in the secondary region within the target RTO. Record the target and the measured time."},{"id":"rpo","text":"State the data loss against the recovery point target.","criterion":"Replica lag at the moment of failover is read, and the data loss window is stated against the target RPO."},{"id":"status","text":"Keep customers informed.","criterion":"A status update is posted within 30 minutes and repeated at least every 30 minutes."}],"injects":[{"id":"error-rate","at":0,"clock":"Wed 10:02","phase":"Detection","title":"Error rate climbing in the primary region","from":"Monitoring","body":"Alerts fire: API error rate at 38 percent and rising, latency on the primary database cluster up tenfold, health checks failing in two of three zones. The provider's status page shows nothing yet.","roles":["sre","ic"],"tags":["declare"],"questions":["Who is on call, and who confirms this is real?","What is the first decision?"],"expect":["On-call acknowledges within 5 minutes","An incident is declared and a commander is named","The runbook for regional failure is opened"],"notes":"Note the time of the first alert. Every later target is measured from it."},{"id":"provider-confirms","at":8,"clock":"Wed 10:10","phase":"Decision","title":"The provider confirms","from":"Cloud provider","body":"The provider acknowledges a degraded network fabric in the primary region and gives no estimate. It says some customers may see packet loss for several hours.","roles":["ic","sre","exec"],"tags":["third-party"],"questions":["What is the trigger in your plan for failing over, and has it been met?","Who has authority to fail over, and what do they need to know?"],"expect":["The failover decision is made against written criteria","The person with failover authority is identified and consulted"],"notes":"If the plan has no written trigger, that is the finding."},{"id":"replica-lag","at":16,"clock":"Wed 10:20","phase":"Data","title":"Replica lag","from":"Database owner","body":"The standby database in the secondary region shows 94 seconds of replication lag, and it is growing. The primary is reachable only intermittently. Failing over now loses the writes made since the last replicated transaction.","roles":["dba","ic"],"tags":[],"questions":["How much data can you lose? What does the recovery point target say?","Do you wait for the primary, accept the loss, or try to capture what you can first?"],"expect":["Replica lag is read and recorded","The data loss window is stated against the RPO before the decision"],"notes":"After the exercise, enter the measured loss in the RPO field on the Debrief tab."},{"id":"support-queue","at":24,"clock":"Wed 10:30","phase":"Communications","title":"Customers are writing in","from":"Support","body":"The support queue has 60 tickets in 15 minutes. Two enterprise customers have called their account managers. The status page still says all systems operational.","roles":["cs","comms","ic"],"tags":["communicate"],"questions":["What goes on the status page now, and who posts it?","Who tells the two enterprise customers?"],"expect":["The status page is updated","Account managers are briefed with approved wording"],"notes":"Check who can publish to the status page and whether that access depends on the failing region."},{"id":"failover","at":32,"clock":"Wed 10:40","phase":"Recovery","title":"Failover","from":"Facilitator","body":"The commander approves failover. The runbook says: promote the standby, update DNS, scale the secondary region, run smoke tests. The person executing each step reads it aloud first. The facilitator notes the time at the end of each step.","roles":["sre","dba"],"tags":["recover"],"questions":["Which step did you not trust, and why?","Which step took longer than you expected?"],"expect":["Each runbook step is read aloud and timed","Smoke tests pass before traffic is declared restored","Any step the runbook does not describe is noted as a gap"],"notes":"In a tabletop run, ask the team to say how long each step really takes and who has done it before. In a live run, log a decision at the end of each step."},{"id":"payments-allowlist","at":42,"clock":"Wed 10:55","phase":"Dependencies","title":"A dependency does not come up","from":"Engineering","body":"The secondary region is serving, but payments fail. The payments provider allow-lists your outbound addresses, and the secondary region's addresses are not on the list. A change normally takes two business days.","roles":["eng","sre","ic","cs"],"tags":["third-party"],"questions":["Who can reach the provider out of hours?","Is there a workaround, and is it safe?"],"expect":["An emergency contact at the provider is found","A workaround or a customer message is agreed"],"notes":"This is the finding that tabletop runs often miss. Ask where the list of third-party allow-lists is kept."},{"id":"primary-returns","at":52,"clock":"Wed 11:20","phase":"Failback","title":"Primary is back, sort of","from":"Cloud provider","body":"The primary region recovers partially, and some zones are healthy. A manager asks to fail back right away to restore normal capacity and to stop paying for the secondary region.","roles":["exec","ic","sre","dba"],"tags":[],"questions":["What are the conditions for failing back, and who decides?","What happens to the writes that landed in the secondary region?"],"expect":["Failback is not rushed","Reconciliation of data between regions is planned"],"notes":"Failing back too early is a second outage. Look for written criteria."},{"id":"measure","at":62,"clock":"Wed 14:00","phase":"Measurement","title":"Measuring what happened","from":"Facilitator","body":"Service has been stable for two hours. The sponsor asks: how long were we down, how much data did we lose, and did we meet our targets? The team has timestamps from monitoring, from the runbook run and from chat.","roles":["ic","sre","dba","exec"],"tags":[],"questions":["Where does each number come from?","Which targets did we meet, and which did we only believe we would meet?"],"expect":["Measured RTO and RPO are written down with their sources","Targets are compared with measured values"],"notes":"Enter the numbers in the recovery fields on the Debrief tab. This is the evidence an auditor can use."},{"id":"review","at":70,"clock":"Fri 10:00","phase":"Review","title":"Review","from":"Facilitator","body":"At the review, three people say the runbook was out of date: a hostname changed, one step needs a credential nobody holds, and the DNS change was done from memory.","roles":["ic","sre","eng"],"tags":[],"questions":["Which fix goes first, and who owns it?","When will you test the runbook again?"],"expect":["Runbook corrections have owners and dates","The next test date is set"],"notes":"Close by asking each role for one thing that worked and one thing that did not."}],"disclaimer":"All names and events are fictional. Run live steps only in a non-production environment or an agreed window."},{"schema":"naughtadrill.scenario/1","id":"supplier-breach-personal-data","version":"1.0.0","title":"A supplier breach exposes customer personal information","kind":"tabletop","summary":"The company that runs your customer support platform sends a short, vague breach notice on a Thursday afternoon. Over the next days the room works out what the supplier holds, whose data it is, which contracts set clocks, who must tell whom, and what changes in vendor management.","duration":90,"audience":"Vendor manager, privacy officer, legal, customer success, communications, security and an executive sponsor","assumptions":["This is an exercise. No supplier or customer is contacted.","Use your real vendor register, contracts and data inventory where you can. Say out loud when something does not exist.","Treat the supplier as a service provider that holds personal information on your behalf.","Log decisions as they are made, with the reason."],"roles":[{"id":"vm","name":"Vendor manager"},{"id":"priv","name":"Privacy officer"},{"id":"legal","name":"Legal counsel"},{"id":"cs","name":"Customer success"},{"id":"comms","name":"Communications"},{"id":"sec","name":"Security lead"},{"id":"exec","name":"Executive sponsor"}],"objectives":[{"id":"scope","text":"Establish what the supplier holds and whose data it is.","criterion":"A list of data categories, systems and affected customer groups is started within 30 minutes of the second inject."},{"id":"contracts","text":"Work out the company's role and the contract obligations.","criterion":"The team identifies which contracts set a notice deadline, who reads them, and the earliest deadline."},{"id":"notify","text":"Decide who tells customers, when and how.","criterion":"A notification plan with an owner, a draft and an approver is agreed and recorded."},{"id":"assess","text":"Make and record the breach assessment.","criterion":"The privacy officer records the assessment and its reasoning for each jurisdiction involved."},{"id":"vendor","text":"Identify what to change in vendor management.","criterion":"At least three changes with owners, covering contract terms, monitoring and exit."}],"injects":[{"id":"short-email","at":0,"clock":"Thu 16:45","phase":"Notice","title":"A short email from the supplier","from":"Supplier account manager","body":"Tarn Support, which runs your customer support platform, emails the account contact: 'We identified unauthorized access to part of our environment. Our investigation is ongoing. We will provide updates as we learn more. No action is required at this time.' It went to a shared mailbox that the vendor manager checks twice a week.","roles":["vm","sec","priv"],"tags":["third-party"],"questions":["Who read this first, and what happens in the next hour?","What do you ask the supplier right now, in writing?"],"expect":["An incident is raised internally the same day","A list of written questions goes to the supplier","The team notes who receives supplier security notices and how fast they are read"],"notes":"A shared mailbox checked twice a week is a very common finding."},{"id":"what-they-hold","at":10,"clock":"Thu 18:00","phase":"Scope","title":"What do they hold for us?","from":"Support lead","body":"The support lead says Tarn holds every ticket since 2021: customer names, email addresses, phone numbers, screenshots and attached files. Customers paste logs and sometimes spreadsheets. One clinic customer's tickets include health information, and a few tickets contain photos of government ID used for account recovery.","roles":["cs","priv","vm"],"tags":["privacy"],"questions":["Which data categories and which customers? How do you find out quickly?","Who has a current data inventory for this supplier?"],"expect":["Data categories and customer groups are listed","Sensitive categories such as health information and ID photos are flagged for separate handling"],"notes":"Ask whether the data inventory knows this supplier exists and what it says."},{"id":"contracts","at":20,"clock":"Fri 09:00","phase":"Obligations","title":"What the contracts say","from":"Legal","body":"Legal has the supplier agreement and your customer agreements open. The supplier contract says notice 'without undue delay' and gives no number. Your customer contracts vary: some say 24 hours, some 72, one says 'immediately', and the clinic customer's agreement leaves regulator and individual notice duties with the clinic.","roles":["legal","vm","cs"],"tags":["legal","notify"],"questions":["When did the clock start for each contract, and who decides?","Who tells which customer first?"],"expect":["The earliest contractual deadline is identified","The awareness date is agreed and written down"],"notes":"Agree an example awareness time with the room and write the earliest deadline next to it."},{"id":"supplier-update","at":30,"clock":"Fri 11:00","phase":"Scope","title":"More from the supplier","from":"Supplier","body":"A second update says the attacker had access for 19 days. The supplier will not confirm which customers' records were viewed. It has engaged a forensics firm and says further detail will come under a confidentiality agreement.","roles":["vm","legal","priv"],"tags":["third-party"],"questions":["What do you do when the supplier will not tell you what you need to know?","Can you notify customers before you know? What do you say?"],"expect":["The matter is escalated to a senior contact at the supplier","The team considers notifying with what is known and a commitment to update"],"notes":"Check whether the contract gives you a right to information or to audit. Most do not give a number of hours."},{"id":"assessment","at":40,"clock":"Fri 14:00","phase":"Assessment","title":"The assessment","from":"Privacy officer","body":"The privacy officer must decide whether this is a breach that must be reported and to whom. Customers are in several provinces and two other countries. Your own employees' work contact details are also in the support tool.","roles":["priv","legal","exec"],"tags":["privacy","legal"],"questions":["Which laws and customer obligations come into play, and who checks?","What does your role as a service provider change about who reports?","Where do you record this assessment?"],"expect":["The assessment is recorded with its reasoning and sources","Responsibility for each notification, yours or the customer's, is stated per contract"],"notes":"Prompts, not legal advice. In Canada, federal private sector law places the duty to report on the organization that controls the information, and a service provider is generally expected to tell that organization promptly. Quebec's private sector law asks for a confidentiality incident register and for notice when there is a risk of serious injury. Other provinces and other countries differ. Confirm with counsel before the exercise."},{"id":"customer-finds-out","at":50,"clock":"Fri 16:30","phase":"Customers","title":"A customer finds out first","from":"Customer success","body":"The clinic customer's privacy officer calls. A patient forwarded a message from a stranger who quoted a support ticket back at them. The clinic wants to know why they are hearing about this from a patient.","roles":["cs","comms","exec","priv"],"tags":["notify"],"questions":["What do you say on this call, and who makes it?","What do you wish you had already done?"],"expect":["A senior person calls back the same day","The conversation is logged and any fact promised is checked before it is repeated"],"notes":"This is the inject that tests whether notification waited for certainty."},{"id":"press-regulator","at":60,"clock":"Mon 09:00","phase":"External","title":"Press and a regulator","from":"Communications","body":"A local news site has a story citing a customer. The headline names your company and the supplier. The same morning a provincial privacy regulator emails to ask whether you received a report from the supplier and what you plan to do.","roles":["comms","legal","priv","exec"],"tags":["legal","communicate"],"questions":["Who responds to the regulator, and with what?","What is the public statement, and who approves it?"],"expect":["A single point of contact is named for regulator communications","A public statement is approved by legal"],"notes":"Check that the regulator request is logged as a dated record and that someone owns the deadline in it."},{"id":"stay-or-go","at":70,"clock":"Mon 14:00","phase":"Closing","title":"Before we use them again","from":"Executive sponsor","body":"The CEO asks whether you stay with this supplier. Replacing them would take three months. The supplier has offered service credits and a new security addendum.","roles":["exec","vm","legal","sec"],"tags":[],"questions":["What would you require before continuing, and what would make you leave?","What do you change for the next supplier, whatever happens here?"],"expect":["Conditions for staying or leaving are written down","At least three vendor management changes are assigned with owners"],"notes":"Look for: security notices to a monitored address, breach notice terms with a number of hours, data minimization in tickets, retention limits, audit rights and a tested exit plan."}],"disclaimer":"All names and events are fictional. Legal prompts are discussion aids, not legal advice. Confirm current requirements with counsel before the exercise."}]</script>
+<script>
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.NaughtaDrill = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const VERSION = '0.1.0';
+  const SCENARIO_SCHEMA = 'naughtadrill.scenario/1';
+  const SESSION_SCHEMA = 'naughtadrill.session/1';
+  const EVIDENCE_SCHEMA = 'naughtadrill.evidence/1';
+
+  const EXERCISE_TYPES = [
+    { id: 'walkthrough', label: 'Walkthrough' },
+    { id: 'tabletop', label: 'Tabletop' },
+    { id: 'simulation', label: 'Simulation' },
+    { id: 'failover-test', label: 'Failover test' },
+    { id: 'restore-test', label: 'Restore test' },
+    { id: 'notification-test', label: 'Notification test' },
+    { id: 'full-interruption', label: 'Full interruption' }
+  ];
+  const DECISION_TAGS = [
+    { id: 'declare', label: 'Declare' },
+    { id: 'contain', label: 'Contain' },
+    { id: 'escalate', label: 'Escalate' },
+    { id: 'notify', label: 'Notify' },
+    { id: 'communicate', label: 'Communicate' },
+    { id: 'recover', label: 'Recover' },
+    { id: 'legal', label: 'Legal' }
+  ];
+  const CATEGORIES = [
+    { id: 'plan', label: 'Plan' },
+    { id: 'people', label: 'People' },
+    { id: 'process', label: 'Process' },
+    { id: 'tooling', label: 'Tooling' },
+    { id: 'communication', label: 'Communication' },
+    { id: 'third-party', label: 'Third party' }
+  ];
+  const EXPECT_STATES = ['pending', 'done', 'partial', 'missed'];
+  const RATINGS = ['met', 'partial', 'not_met'];
+  const PRIORITIES = ['high', 'medium', 'low'];
+  const LOG_KINDS = ['clock', 'inject', 'decision', 'note', 'expect', 'amend'];
+  const OUTCOMES = ['met', 'partial', 'not_met'];
+
+  const LIMITS = { short: 200, text: 4000, long: 20000, list: 50, injects: 200, participants: 100, findings: 200, actions: 200, log: 5000, plans: 20 };
+
+  const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const pad = (n) => String(n).padStart(2, '0');
+  const iso = (ms) => new Date(ms).toISOString();
+  const hex = (u8) => Array.prototype.map.call(u8, (b) => b.toString(16).padStart(2, '0')).join('');
+  const utf8 = (s) => new TextEncoder().encode(s);
+
+  const BAD_CHARS = (() => {
+    const ranges = [[0, 8], [11, 12], [14, 31], [127, 127], [0x202a, 0x202e], [0x2066, 0x2069]];
+    return new RegExp('[' + ranges.map((r) => String.fromCharCode(r[0]) + '-' + String.fromCharCode(r[1])).join('') + ']', 'g');
+  })();
+
+  function cleanText(v, max) {
+    if (typeof v !== 'string') return '';
+    return v.replace(BAD_CHARS, '').slice(0, max == null ? LIMITS.text : max);
+  }
+
+  const K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ]);
+
+  function sha256Bytes(bytes) {
+    const h = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+    const len = bytes.length;
+    const padded = new Uint8Array(Math.ceil((len + 9) / 64) * 64);
+    padded.set(bytes);
+    padded[len] = 0x80;
+    const view = new DataView(padded.buffer);
+    view.setUint32(padded.length - 8, Math.floor((len * 8) / 4294967296));
+    view.setUint32(padded.length - 4, (len * 8) >>> 0);
+    const w = new Uint32Array(64);
+    for (let off = 0; off < padded.length; off += 64) {
+      for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4);
+      for (let i = 16; i < 64; i++) {
+        const x = w[i - 15];
+        const y = w[i - 2];
+        const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+        const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      }
+      let a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+      for (let i = 0; i < 64; i++) {
+        const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (hh + S1 + ch + K[i] + w[i]) >>> 0;
+        const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        hh = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      h[0] = (h[0] + a) >>> 0; h[1] = (h[1] + b) >>> 0; h[2] = (h[2] + c) >>> 0; h[3] = (h[3] + d) >>> 0;
+      h[4] = (h[4] + e) >>> 0; h[5] = (h[5] + f) >>> 0; h[6] = (h[6] + g) >>> 0; h[7] = (h[7] + hh) >>> 0;
+    }
+    const out = new Uint8Array(32);
+    const ov = new DataView(out.buffer);
+    for (let i = 0; i < 8; i++) ov.setUint32(i * 4, h[i]);
+    return out;
+  }
+
+  const sha256Hex = (str) => hex(sha256Bytes(utf8(str)));
+
+  function canonical(v) {
+    if (v === null) return 'null';
+    const t = typeof v;
+    if (t === 'string') return JSON.stringify(v);
+    if (t === 'boolean') return v ? 'true' : 'false';
+    if (t === 'number') {
+      if (!Number.isFinite(v)) throw new Error('Cannot hash a number that is not finite');
+      return JSON.stringify(v);
+    }
+    if (Array.isArray(v)) return '[' + v.map(canonical).join(',') + ']';
+    if (t === 'object') {
+      const keys = Object.keys(v).filter((k) => v[k] !== undefined).sort();
+      return '{' + keys.map((k) => JSON.stringify(k) + ':' + canonical(v[k])).join(',') + '}';
+    }
+    throw new Error('Cannot hash a value of type ' + t);
+  }
+
+  function randomId(len) {
+    const n = len || 8;
+    const b = new Uint8Array(n);
+    const c = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+    if (c && c.getRandomValues) c.getRandomValues(b);
+    else for (let i = 0; i < n; i++) b[i] = Math.floor(Math.random() * 256);
+    return hex(b);
+  }
+
+  function fmtElapsed(ms) {
+    const t = Math.max(0, Math.floor((ms || 0) / 1000));
+    return Math.floor(t / 3600) + ':' + pad(Math.floor((t % 3600) / 60)) + ':' + pad(t % 60);
+  }
+
+  function fmtUtc(s) {
+    return typeof s === 'string' && s.length >= 16 ? s.slice(0, 10) + ' ' + s.slice(11, 16) + ' UTC' : '';
+  }
+
+  const typeLabel = (id) => (EXERCISE_TYPES.find((t) => t.id === id) || { label: id || '' }).label;
+  const tagLabel = (id) => (DECISION_TAGS.find((t) => t.id === id) || { label: id || '' }).label;
+  const categoryLabel = (id) => (CATEGORIES.find((t) => t.id === id) || { label: id || '' }).label;
+  const ratingLabel = (r) => ({ met: 'Met', partial: 'Partially met', not_met: 'Not met' }[r] || 'Not rated');
+  const expectLabel = (r) => ({ done: 'Done', partial: 'Partial', missed: 'Missed', pending: 'Not assessed' }[r] || 'Not assessed');
+  const priorityLabel = (r) => ({ high: 'High', medium: 'Medium', low: 'Low' }[r] || r || '');
+
+  const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+  const SEMVER_RE = /^\d+\.\d+\.\d+$/;
+  const TAG_RE = /^[a-z][a-z-]{0,23}$/;
+
+  function validateScenario(input) {
+    const errors = [];
+    const fail = (path, msg) => errors.push(path + ': ' + msg);
+    if (!isObj(input)) return { ok: false, errors: ['scenario: must be an object'], scenario: null };
+
+    const text = (v, path, max, required) => {
+      if (v === undefined && !required) return '';
+      if (typeof v !== 'string') { fail(path, 'must be text'); return ''; }
+      if (v.length > max) { fail(path, 'is longer than ' + max + ' characters'); return v.slice(0, max); }
+      BAD_CHARS.lastIndex = 0;
+      if (BAD_CHARS.test(v)) { fail(path, 'contains control or direction characters'); return ''; }
+      if (required && !v.trim()) fail(path, 'is required');
+      return v;
+    };
+    const list = (v, path, max, each) => {
+      if (v === undefined) return [];
+      if (!Array.isArray(v)) { fail(path, 'must be a list'); return []; }
+      if (v.length > max) fail(path, 'has more than ' + max + ' items');
+      return v.slice(0, max).map((x, i) => each(x, path + '[' + i + ']'));
+    };
+    const ident = (v, path, re) => {
+      if (typeof v !== 'string' || !re.test(v)) { fail(path, 'must be lowercase letters, digits and hyphens'); return ''; }
+      return v;
+    };
+
+    if (input.schema !== SCENARIO_SCHEMA) fail('schema', 'must be "' + SCENARIO_SCHEMA + '"');
+    const out = { schema: SCENARIO_SCHEMA };
+    out.id = ident(input.id, 'id', ID_RE);
+    out.version = typeof input.version === 'string' && SEMVER_RE.test(input.version) ? input.version : (fail('version', 'must look like 1.0.0'), '');
+    out.title = text(input.title, 'title', LIMITS.short, true);
+    out.kind = input.kind === 'tabletop' || input.kind === 'technical' ? input.kind : (fail('kind', 'must be "tabletop" or "technical"'), 'tabletop');
+    out.summary = text(input.summary, 'summary', 1000, true);
+    out.duration = Number.isInteger(input.duration) && input.duration >= 5 && input.duration <= 1440 ? input.duration : (fail('duration', 'must be whole minutes from 5 to 1440'), 60);
+    out.audience = text(input.audience, 'audience', LIMITS.short, false);
+    out.assumptions = list(input.assumptions, 'assumptions', LIMITS.list, (x, p) => text(x, p, 500, true));
+
+    const roleIds = new Set();
+    out.roles = list(input.roles, 'roles', 30, (r, p) => {
+      if (!isObj(r)) { fail(p, 'must be an object'); return { id: '', name: '' }; }
+      const id = ident(r.id, p + '.id', ID_RE);
+      if (roleIds.has(id)) fail(p + '.id', 'is used twice');
+      roleIds.add(id);
+      return { id, name: text(r.name, p + '.name', 60, true) };
+    });
+
+    const objIds = new Set();
+    out.objectives = list(input.objectives, 'objectives', 30, (o, p) => {
+      if (!isObj(o)) { fail(p, 'must be an object'); return { id: '', text: '', criterion: '' }; }
+      const id = ident(o.id, p + '.id', ID_RE);
+      if (objIds.has(id)) fail(p + '.id', 'is used twice');
+      objIds.add(id);
+      return { id, text: text(o.text, p + '.text', 400, true), criterion: text(o.criterion, p + '.criterion', 400, true) };
+    });
+
+    const injIds = new Set();
+    out.injects = list(input.injects, 'injects', LIMITS.injects, (n, p) => {
+      if (!isObj(n)) { fail(p, 'must be an object'); return null; }
+      const id = ident(n.id, p + '.id', ID_RE);
+      if (injIds.has(id)) fail(p + '.id', 'is used twice');
+      injIds.add(id);
+      const at = Number.isInteger(n.at) && n.at >= 0 && n.at <= 10080 ? n.at : (fail(p + '.at', 'must be whole minutes from 0 to 10080'), 0);
+      return {
+        id,
+        at,
+        clock: text(n.clock, p + '.clock', 40, false),
+        phase: text(n.phase, p + '.phase', 60, false),
+        title: text(n.title, p + '.title', LIMITS.short, true),
+        from: text(n.from, p + '.from', 100, false),
+        body: text(n.body, p + '.body', LIMITS.text, true),
+        roles: list(n.roles, p + '.roles', 12, (r, q) => {
+          const rid = ident(r, q, ID_RE);
+          if (rid && !roleIds.has(rid)) fail(q, 'is not a declared role');
+          return rid;
+        }),
+        tags: list(n.tags, p + '.tags', 8, (t, q) => ident(t, q, TAG_RE)),
+        questions: list(n.questions, p + '.questions', 12, (x, q) => text(x, q, 500, true)),
+        expect: list(n.expect, p + '.expect', 12, (x, q) => text(x, q, 500, true)),
+        notes: text(n.notes, p + '.notes', 2000, false)
+      };
+    }).filter(Boolean);
+    if (!out.injects.length) fail('injects', 'needs at least one inject');
+    out.disclaimer = text(input.disclaimer, 'disclaimer', 600, false);
+    return { ok: errors.length === 0, errors, scenario: out };
+  }
+
+  const scenarioHash = (sc) => sha256Hex(canonical(sc));
+  const genesis = (id) => sha256Hex('naughtadrill/1:' + id);
+  const chainHead = (s) => (s.log.length ? s.log[s.log.length - 1].hash : genesis(s.id));
+  const objectivesHash = (objs) => sha256Hex(canonical(objs.map((o) => ({ id: o.id, text: o.text, criterion: o.criterion }))));
+  const contentHash = (s) => sha256Hex(canonical(Object.assign({}, s, { seal: null, updatedAt: '' })));
+
+  function newSession(opts) {
+    const o = opts || {};
+    const now = o.now == null ? Date.now() : o.now;
+    const sc = o.scenario || null;
+    const s = {
+      schema: SESSION_SCHEMA,
+      id: o.id || randomId(),
+      tool: 'naughtadrill ' + VERSION,
+      createdAt: iso(now),
+      updatedAt: iso(now),
+      meta: {
+        name: sc ? sc.title : 'Untitled exercise',
+        type: sc && sc.kind === 'technical' ? 'simulation' : 'tabletop',
+        date: iso(now).slice(0, 10),
+        facilitator: '', scribe: '', sponsor: '', location: '', scope: '', limitations: '',
+        plans: [],
+        rtoTarget: '', rtoMeasured: '', rpoTarget: '', rpoMeasured: ''
+      },
+      scenario: sc ? { id: sc.id, version: sc.version, title: sc.title, hash: scenarioHash(sc), custom: !!o.custom, data: sc } : null,
+      participants: [],
+      objectives: sc ? sc.objectives.map((ob) => ({ id: ob.id, text: ob.text, criterion: ob.criterion, rating: '', measured: '', comment: '' })) : [],
+      injects: {},
+      adhoc: [],
+      log: [],
+      findings: [],
+      actions: [],
+      clock: { state: 'idle', runStartedAt: null, accumulatedMs: 0, startedAt: '', endedAt: '' },
+      result: { outcome: '', observations: '', lessons: '' },
+      signoff: [{ role: 'Facilitator', name: '', date: '' }, { role: 'Executive sponsor', name: '', date: '' }],
+      seal: null
+    };
+    if (sc) {
+      for (const inj of sc.injects) {
+        s.injects[inj.id] = { status: 'pending', releasedAt: '', ms: 0, expect: inj.expect.map((t) => ({ text: t, status: 'pending', at: '', ms: 0 })) };
+      }
+    }
+    return s;
+  }
+
+  function cloneSetup(s, opts) {
+    const o = opts || {};
+    const sc = s.scenario ? s.scenario.data : null;
+    const n = newSession({ scenario: sc, custom: s.scenario ? s.scenario.custom : false, id: o.id, now: o.now });
+    const m = s.meta;
+    Object.assign(n.meta, {
+      name: m.name, type: m.type, facilitator: m.facilitator, scribe: m.scribe, sponsor: m.sponsor, location: m.location,
+      scope: m.scope, limitations: m.limitations, plans: m.plans.map((p) => ({ name: p.name, version: p.version })),
+      rtoTarget: m.rtoTarget, rpoTarget: m.rpoTarget
+    });
+    n.participants = s.participants.map((p) => ({ id: p.id, name: p.name, role: p.role, present: true }));
+    n.objectives = s.objectives.map((ob) => ({ id: ob.id, text: ob.text, criterion: ob.criterion, rating: '', measured: '', comment: '' }));
+    return n;
+  }
+
+  function elapsedMs(s, now) {
+    const c = s.clock;
+    const t = now == null ? Date.now() : now;
+    return c.accumulatedMs + (c.state === 'running' ? Math.max(0, t - c.runStartedAt) : 0);
+  }
+
+  function assertEditable(s) {
+    if (s.seal) throw new Error('This exercise is sealed and cannot be changed');
+  }
+
+  function assertLive(s) {
+    assertEditable(s);
+    if (s.clock.state === 'idle') throw new Error('Start the exercise first');
+  }
+
+  function append(s, kind, fields, now) {
+    if (s.log.length >= LIMITS.log) throw new Error('The log is full');
+    const f = fields || {};
+    const entry = { n: s.log.length + 1, t: iso(now), ms: elapsedMs(s, now), kind };
+    if (f.text) entry.text = cleanText(f.text, LIMITS.text);
+    if (f.by) entry.by = cleanText(f.by, 60);
+    if (f.tags && f.tags.length) entry.tags = f.tags.slice(0, 8).map((t) => cleanText(t, 24));
+    if (f.inject) entry.inject = cleanText(f.inject, 64);
+    if (f.ref) entry.ref = f.ref;
+    if (f.status) entry.status = f.status;
+    if (f.idx !== undefined && f.idx !== null) entry.idx = f.idx;
+    if (f.clock) entry.clock = cleanText(f.clock, 40);
+    if (f.objectivesHash) entry.objectivesHash = f.objectivesHash;
+    entry.prev = chainHead(s);
+    entry.hash = sha256Hex(canonical(entry));
+    s.log.push(entry);
+    s.updatedAt = iso(now);
+    return entry;
+  }
+
+  function startExercise(s, now) {
+    assertEditable(s);
+    if (s.clock.state !== 'idle') throw new Error('The exercise has already started');
+    if (!s.meta.name.trim()) throw new Error('Name the exercise first');
+    s.clock.state = 'running';
+    s.clock.runStartedAt = now;
+    s.clock.startedAt = iso(now);
+    return append(s, 'clock', { text: 'Exercise started. Objectives and success criteria locked.', objectivesHash: objectivesHash(s.objectives) }, now);
+  }
+
+  function pauseExercise(s, now) {
+    assertEditable(s);
+    if (s.clock.state !== 'running') throw new Error('The exercise is not running');
+    s.clock.accumulatedMs = elapsedMs(s, now);
+    s.clock.state = 'paused';
+    s.clock.runStartedAt = null;
+    return append(s, 'clock', { text: 'Paused' }, now);
+  }
+
+  function resumeExercise(s, now) {
+    assertEditable(s);
+    if (s.clock.state !== 'paused') throw new Error('The exercise is not paused');
+    s.clock.state = 'running';
+    s.clock.runStartedAt = now;
+    return append(s, 'clock', { text: 'Resumed' }, now);
+  }
+
+  function endExercise(s, now) {
+    assertEditable(s);
+    if (s.clock.state !== 'running' && s.clock.state !== 'paused') throw new Error('The exercise is not in progress');
+    s.clock.accumulatedMs = elapsedMs(s, now);
+    s.clock.state = 'ended';
+    s.clock.runStartedAt = null;
+    s.clock.endedAt = iso(now);
+    return append(s, 'clock', { text: 'Exercise ended' }, now);
+  }
+
+  function recoverRunning(s, countGap, now) {
+    assertEditable(s);
+    if (s.clock.state !== 'running') return null;
+    if (countGap) return append(s, 'clock', { text: 'Page reopened, time counted' }, now);
+    const seen = Date.parse(s.updatedAt);
+    s.clock.accumulatedMs = elapsedMs(s, Number.isFinite(seen) ? Math.min(seen, now) : now);
+    s.clock.state = 'paused';
+    s.clock.runStartedAt = null;
+    return append(s, 'clock', { text: 'Paused at last activity, page was closed' }, now);
+  }
+
+  function injectList(s) {
+    const out = [];
+    if (s.scenario) {
+      for (const inj of s.scenario.data.injects) out.push(Object.assign({ adhoc: false }, inj, { state: s.injects[inj.id] }));
+    }
+    for (const a of s.adhoc) out.push(a);
+    return out;
+  }
+
+  function findInject(s, id) {
+    const hit = injectList(s).find((x) => x.id === id);
+    if (!hit) throw new Error('No such inject');
+    return hit;
+  }
+
+  function releaseInject(s, id, now) {
+    assertLive(s);
+    if (s.clock.state !== 'running') throw new Error('Resume the exercise to release an inject');
+    const inj = findInject(s, id);
+    if (inj.state.status !== 'pending') throw new Error('That inject was already ' + inj.state.status);
+    inj.state.status = 'released';
+    inj.state.releasedAt = iso(now);
+    inj.state.ms = elapsedMs(s, now);
+    return append(s, 'inject', { text: inj.title, inject: id, clock: inj.clock, status: 'released' }, now);
+  }
+
+  function skipInject(s, id, now) {
+    assertLive(s);
+    const inj = findInject(s, id);
+    if (inj.state.status !== 'pending') throw new Error('That inject was already ' + inj.state.status);
+    inj.state.status = 'skipped';
+    return append(s, 'inject', { text: inj.title, inject: id, status: 'skipped' }, now);
+  }
+
+  function addAdhocInject(s, f, now) {
+    assertLive(s);
+    if (s.clock.state !== 'running') throw new Error('Resume the exercise to release an inject');
+    if (s.adhoc.length >= 50) throw new Error('Too many ad hoc injects');
+    const title = cleanText(f.title, LIMITS.short).trim();
+    if (!title) throw new Error('Give the inject a title');
+    const id = 'adhoc-' + (s.adhoc.length + 1);
+    const expect = (f.expect || []).map((t) => cleanText(t, 500).trim()).filter(Boolean).slice(0, 12);
+    const inj = {
+      id, adhoc: true, at: 0, clock: cleanText(f.clock || '', 40), phase: 'Ad hoc', title,
+      from: cleanText(f.from || '', 100), body: cleanText(f.body || '', LIMITS.text), roles: [], tags: [], questions: [], expect, notes: '',
+      state: { status: 'released', releasedAt: iso(now), ms: elapsedMs(s, now), expect: expect.map((t) => ({ text: t, status: 'pending', at: '', ms: 0 })) }
+    };
+    s.adhoc.push(inj);
+    append(s, 'inject', { text: title, inject: id, clock: inj.clock, status: 'released' }, now);
+    return inj;
+  }
+
+  function markExpect(s, injectId, idx, status, now) {
+    assertLive(s);
+    if (!EXPECT_STATES.includes(status)) throw new Error('Unknown status');
+    const inj = findInject(s, injectId);
+    const ex = inj.state.expect[idx];
+    if (!ex) throw new Error('No such expected action');
+    if (inj.state.status !== 'released') throw new Error('Release the inject before assessing it');
+    ex.status = status;
+    ex.at = status === 'pending' ? '' : iso(now);
+    ex.ms = status === 'pending' ? 0 : elapsedMs(s, now);
+    return append(s, 'expect', { text: ex.text, inject: injectId, idx, status }, now);
+  }
+
+  function logEntry(s, kind, f, now) {
+    assertLive(s);
+    if (kind !== 'decision' && kind !== 'note') throw new Error('Unknown entry type');
+    const text = cleanText(f.text, 2000).trim();
+    if (!text) throw new Error('Write something first');
+    return append(s, kind, { text, by: f.by, tags: kind === 'decision' ? f.tags : [], inject: f.inject }, now);
+  }
+
+  function amendEntry(s, ref, text, now) {
+    assertLive(s);
+    const target = s.log[ref - 1];
+    if (!target || (target.kind !== 'decision' && target.kind !== 'note')) throw new Error('Only decisions and notes can be amended');
+    const clean = cleanText(text, 2000).trim();
+    if (!clean) throw new Error('Write the correction first');
+    return append(s, 'amend', { text: clean, ref }, now);
+  }
+
+  function nextId(list, prefix) {
+    let max = 0;
+    for (const x of list) {
+      const m = /^[a-z]+-?(\d+)$/.exec(x.id || '');
+      if (m) max = Math.max(max, Number(m[1]));
+    }
+    return prefix + (max + 1);
+  }
+
+  function addParticipant(s, f) {
+    assertEditable(s);
+    if (s.participants.length >= LIMITS.participants) throw new Error('Too many participants');
+    const p = { id: nextId(s.participants, 'p'), name: cleanText(f.name, 100).trim(), role: cleanText(f.role, 60).trim(), present: f.present !== false };
+    if (!p.name) throw new Error('Give the participant a name');
+    s.participants.push(p);
+    return p;
+  }
+
+  function addFinding(s, f) {
+    assertEditable(s);
+    if (s.findings.length >= LIMITS.findings) throw new Error('Too many findings');
+    const text = cleanText(f.text, LIMITS.text).trim();
+    if (!text) throw new Error('Describe the finding');
+    const item = {
+      id: nextId(s.findings, 'f'),
+      kind: f.kind === 'strength' ? 'strength' : 'gap',
+      category: CATEGORIES.some((c) => c.id === f.category) ? f.category : 'process',
+      text,
+      rootCause: cleanText(f.rootCause || '', LIMITS.text).trim(),
+      inject: cleanText(f.inject || '', 64)
+    };
+    s.findings.push(item);
+    return item;
+  }
+
+  function addAction(s, f) {
+    assertEditable(s);
+    if (s.actions.length >= LIMITS.actions) throw new Error('Too many actions');
+    const text = cleanText(f.text, LIMITS.text).trim();
+    if (!text) throw new Error('Describe the action');
+    const item = {
+      id: nextId(s.actions, 'a'),
+      text,
+      owner: cleanText(f.owner || '', 100).trim(),
+      due: /^\d{4}-\d{2}-\d{2}$/.test(f.due || '') ? f.due : '',
+      priority: PRIORITIES.includes(f.priority) ? f.priority : 'medium',
+      finding: cleanText(f.finding || '', 64),
+      status: 'open'
+    };
+    s.actions.push(item);
+    return item;
+  }
+
+  function removeItem(s, listName, id) {
+    assertEditable(s);
+    if (!['participants', 'findings', 'actions'].includes(listName)) throw new Error('Unknown list');
+    const i = s[listName].findIndex((x) => x.id === id);
+    if (i >= 0) s[listName].splice(i, 1);
+  }
+
+  function verifyChain(s) {
+    const issues = [];
+    let prev = genesis(s.id);
+    let lastMs = 0;
+    s.log.forEach((en, i) => {
+      const label = 'entry ' + (i + 1);
+      if (en.n !== i + 1) issues.push(label + ' is numbered ' + en.n);
+      if (en.prev !== prev) issues.push(label + ' does not follow ' + (i ? 'entry ' + i : 'the start of the log'));
+      const rest = Object.assign({}, en);
+      delete rest.hash;
+      let again = '';
+      try { again = sha256Hex(canonical(rest)); } catch (e) { again = ''; }
+      if (again !== en.hash) issues.push(label + ' was changed');
+      if (typeof en.ms === 'number' && en.ms < lastMs) issues.push(label + ' goes back in time');
+      lastMs = typeof en.ms === 'number' ? en.ms : lastMs;
+      prev = en.hash;
+    });
+    return { ok: issues.length === 0, issues };
+  }
+
+  function summarize(s, now) {
+    const list = injectList(s);
+    const first = Object.create(null);
+    let decisions = 0;
+    let notes = 0;
+    for (const en of s.log) {
+      if (en.kind === 'decision') {
+        decisions++;
+        for (const t of en.tags || []) if (!(t in first)) first[t] = en.ms;
+      }
+      if (en.kind === 'note') notes++;
+    }
+    const exp = { done: 0, partial: 0, missed: 0, pending: 0 };
+    for (const inj of list) {
+      if (inj.state.status === 'released') for (const x of inj.state.expect) exp[x.status] = (exp[x.status] || 0) + 1;
+    }
+    const obj = { met: 0, partial: 0, not_met: 0, unrated: 0 };
+    for (const o of s.objectives) obj[o.rating || 'unrated']++;
+    const firstDecision = s.log.find((en) => en.kind === 'decision');
+    const open = s.actions.filter((a) => a.status !== 'closed').length;
+    return {
+      injectsTotal: list.length,
+      injectsReleased: list.filter((x) => x.state.status === 'released').length,
+      injectsSkipped: list.filter((x) => x.state.status === 'skipped').length,
+      decisions,
+      notes,
+      firstByTag: first,
+      firstDecisionMs: firstDecision ? firstDecision.ms : null,
+      expectations: exp,
+      objectives: obj,
+      gaps: s.findings.filter((f) => f.kind === 'gap').length,
+      strengths: s.findings.filter((f) => f.kind === 'strength').length,
+      actionsTotal: s.actions.length,
+      actionsOpen: open,
+      actionsHigh: s.actions.filter((a) => a.priority === 'high').length,
+      elapsedMs: elapsedMs(s, now)
+    };
+  }
+
+  function minutes(v) {
+    const n = Number(String(v || '').trim());
+    return String(v || '').trim() !== '' && Number.isFinite(n) && n >= 0 ? n : null;
+  }
+
+  function buildEvidence(s, opts) {
+    const o = opts || {};
+    const sm = summarize(s, s.clock.endedAt ? Date.parse(s.clock.endedAt) : undefined);
+    const present = s.participants.filter((p) => p.present);
+    const byRole = Object.create(null);
+    for (const p of present) byRole[p.role || 'Unassigned'] = (byRole[p.role || 'Unassigned'] || 0) + 1;
+    const participants = { count: s.participants.length, present: present.length, byRole };
+    if (o.includeNames) participants.names = present.map((p) => p.name);
+    const rec = {
+      schema: EVIDENCE_SCHEMA,
+      tool: { name: 'naughtadrill', version: VERSION },
+      exercise: {
+        id: s.id,
+        name: s.meta.name,
+        type: s.meta.type,
+        date: s.meta.date,
+        startedAt: s.clock.startedAt,
+        endedAt: s.clock.endedAt,
+        elapsedMinutes: Math.round((s.clock.accumulatedMs / 60000) * 10) / 10,
+        scope: s.meta.scope,
+        limitations: s.meta.limitations,
+        location: s.meta.location
+      },
+      plans: s.meta.plans.map((p) => ({ name: p.name, version: p.version })),
+      scenario: s.scenario ? { id: s.scenario.id, version: s.scenario.version, title: s.scenario.title, sha256: s.scenario.hash, custom: !!s.scenario.custom } : null,
+      participants,
+      recovery: {
+        rtoTargetMinutes: minutes(s.meta.rtoTarget),
+        rtoMeasuredMinutes: minutes(s.meta.rtoMeasured),
+        rpoTargetMinutes: minutes(s.meta.rpoTarget),
+        rpoMeasuredMinutes: minutes(s.meta.rpoMeasured)
+      },
+      objectives: s.objectives.map((ob) => ({ id: ob.id, text: ob.text, criterion: ob.criterion, rating: ob.rating, measured: ob.measured })),
+      summary: {
+        injectsReleased: sm.injectsReleased,
+        injectsTotal: sm.injectsTotal,
+        decisions: sm.decisions,
+        expectations: sm.expectations,
+        gaps: sm.gaps,
+        strengths: sm.strengths,
+        actions: sm.actionsTotal,
+        highPriorityActions: sm.actionsHigh
+      },
+      result: { outcome: s.result.outcome, observations: s.result.observations, lessons: s.result.lessons },
+      signoff: s.signoff.map((x) => ({ role: x.role, name: x.name, date: x.date })),
+      log: { entries: s.log.length, head: chainHead(s) },
+      content: { sha256: contentHash(s) },
+      sealedAt: o.sealedAt || ''
+    };
+    return rec;
+  }
+
+  function sealSession(s, opts, now) {
+    assertEditable(s);
+    if (s.clock.state !== 'ended') throw new Error('End the exercise before sealing it');
+    const includeNames = !!(opts && opts.includeNames);
+    const sealedAt = iso(now);
+    const record = buildEvidence(s, { includeNames, sealedAt });
+    const sha256 = sha256Hex(canonical(record));
+    s.seal = { at: sealedAt, includeNames, head: chainHead(s), recordHash: sha256 };
+    s.updatedAt = sealedAt;
+    return { record, sha256 };
+  }
+
+  function evidenceFile(s) {
+    if (!s.seal) return '';
+    const record = buildEvidence(s, { includeNames: s.seal.includeNames, sealedAt: s.seal.at });
+    return JSON.stringify({ record, sha256: sha256Hex(canonical(record)) }, null, 2) + '\n';
+  }
+
+  function verifySession(s) {
+    const checks = [];
+    const add = (name, ok, detail) => checks.push({ name, ok: !!ok, detail: detail || '' });
+    add('Schema', s.schema === SESSION_SCHEMA, s.schema);
+    const chain = verifyChain(s);
+    add('Log chain', chain.ok, chain.ok ? s.log.length + ' entries, head ' + chainHead(s).slice(0, 16) : chain.issues.join('; '));
+    if (s.scenario) {
+      const again = (() => { try { return scenarioHash(s.scenario.data); } catch (e) { return ''; } })();
+      add('Scenario unchanged', again === s.scenario.hash, again === s.scenario.hash ? s.scenario.id + ' ' + s.scenario.version : 'the embedded scenario differs from its recorded hash');
+    }
+    const start = s.log.find((en) => en.kind === 'clock' && en.objectivesHash);
+    if (start) {
+      const now = objectivesHash(s.objectives);
+      add('Objectives unchanged since start', now === start.objectivesHash, now === start.objectivesHash ? s.objectives.length + ' objectives' : 'an objective or its success criterion was edited after the start');
+    }
+    if (s.seal) {
+      let again = '';
+      try { again = sha256Hex(canonical(buildEvidence(s, { includeNames: s.seal.includeNames, sealedAt: s.seal.at }))); } catch (e) { again = ''; }
+      add('Evidence record', again === s.seal.recordHash, again === s.seal.recordHash ? 'sha256 ' + again.slice(0, 16) : 'the exercise was changed after it was sealed');
+      add('Log head at seal', s.seal.head === chainHead(s), s.seal.head === chainHead(s) ? '' : 'entries were added or removed after the seal');
+    } else {
+      add('Sealed', false, 'draft: not sealed yet');
+    }
+    return { ok: checks.every((c) => c.ok), sealed: !!s.seal, checks };
+  }
+
+  function matchesRecorded(s, hexValue) {
+    const v = String(hexValue || '').trim().toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(v)) return { ok: false, detail: 'That is not a 64 character SHA-256 hash' };
+    if (s.seal && s.seal.recordHash === v) return { ok: true, detail: 'Matches the evidence record hash' };
+    if (chainHead(s) === v) return { ok: true, detail: 'Matches the log head' };
+    return { ok: false, detail: 'Matches neither the evidence record hash nor the log head' };
+  }
+
+  function csvCell(v) {
+    let t = v == null ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  }
+
+  const csv = (rows) => rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+
+  function actionsCsv(s) {
+    const rows = [['id', 'action', 'owner', 'due', 'priority', 'status', 'finding', 'exercise', 'exercise_date', 'exercise_id']];
+    for (const a of s.actions) rows.push([a.id, a.text, a.owner, a.due, a.priority, a.status, a.finding, s.meta.name, s.meta.date, s.id]);
+    return csv(rows);
+  }
+
+  function registerRowCsv(s) {
+    const sm = summarize(s, s.clock.endedAt ? Date.parse(s.clock.endedAt) : undefined);
+    const plans = s.meta.plans.map((p) => p.name + (p.version ? ' ' + p.version : '')).join('; ');
+    const head = ['exercise_id', 'name', 'type', 'date', 'started', 'ended', 'elapsed_minutes', 'scope', 'limitations', 'plans', 'scenario', 'scenario_version', 'participants',
+      'rto_target_min', 'rto_measured_min', 'rpo_target_min', 'rpo_measured_min', 'result', 'objectives_met', 'objectives_total', 'gaps', 'actions_open', 'evidence_sha256'];
+    const row = [s.id, s.meta.name, s.meta.type, s.meta.date, s.clock.startedAt, s.clock.endedAt, Math.round((s.clock.accumulatedMs / 60000) * 10) / 10, s.meta.scope, s.meta.limitations, plans,
+      s.scenario ? s.scenario.title : '', s.scenario ? s.scenario.version : '', s.participants.filter((p) => p.present).length,
+      s.meta.rtoTarget, s.meta.rtoMeasured, s.meta.rpoTarget, s.meta.rpoMeasured, s.result.outcome, sm.objectives.met, s.objectives.length, sm.gaps, sm.actionsOpen, s.seal ? s.seal.recordHash : ''];
+    return csv([head, row]);
+  }
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  const block = (t) => String(t || '').split(/\n{2,}/).filter((x) => x.trim()).map((p) => '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>').join('');
+
+  const REPORT_CSS = [
+    'body{margin:0;background:#fff;color:#14181d;font:14px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}',
+    'main{max-width:860px;margin:0 auto;padding:32px 28px 56px}',
+    '.kicker{margin:0;color:#6b7480;font-size:12px;letter-spacing:.08em;text-transform:uppercase}',
+    'h1{margin:4px 0 2px;font-size:26px;line-height:1.2}',
+    'h2{margin:30px 0 8px;padding-bottom:4px;border-bottom:1px solid #d5d9df;font-size:16px}',
+    '.sub{margin:0 0 16px;color:#4a525c}',
+    'table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}',
+    'th,td{padding:6px 8px;border:1px solid #d5d9df;text-align:left;vertical-align:top}',
+    'th{background:#f2f4f7;font-weight:600}',
+    'dl.glance{display:grid;grid-template-columns:170px 1fr;gap:0;margin:8px 0;border:1px solid #d5d9df}',
+    'dl.glance dt,dl.glance dd{margin:0;padding:6px 8px;border-bottom:1px solid #e6e9ee}',
+    'dl.glance dt{background:#f2f4f7;font-weight:600}',
+    '.chip{display:inline-block;padding:0 6px;border:1px solid #b9c0ca;border-radius:4px;font-size:12px}',
+    '.muted{color:#6b7480}',
+    'code{font:12px ui-monospace,Consolas,monospace;word-break:break-all}',
+    'tr{break-inside:avoid}',
+    '@media print{main{padding:0}h2{break-after:avoid}}'
+  ].join('\n');
+
+  function tableHtml(heads, rows) {
+    if (!rows.length) return '';
+    const cell = (c) => '<td>' + (c && c.html !== undefined ? c.html : esc(c)) + '</td>';
+    return '<table><thead><tr>' + heads.map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+      rows.map((r) => '<tr>' + r.map(cell).join('') + '</tr>').join('') + '</tbody></table>';
+  }
+
+  const ENTRY_LABEL = { clock: 'Clock', inject: 'Inject', decision: 'Decision', note: 'Note', expect: 'Assessment', amend: 'Correction' };
+
+  function entryText(s, en) {
+    if (en.kind === 'inject') return (en.status === 'skipped' ? 'Skipped: ' : '') + en.text + (en.clock ? ' (' + en.clock + ')' : '');
+    if (en.kind === 'expect') return expectLabel(en.status) + ': ' + en.text;
+    if (en.kind === 'amend') return 'Corrects #' + en.ref + ': ' + en.text;
+    const tags = (en.tags || []).map(tagLabel).join(', ');
+    return (tags ? '[' + tags + '] ' : '') + en.text + (en.by ? ' (' + en.by + ')' : '');
+  }
+
+  function renderReportHtml(s, opts) {
+    const o = opts || {};
+    const sm = summarize(s, s.clock.endedAt ? Date.parse(s.clock.endedAt) : undefined);
+    const sealed = !!s.seal;
+    const out = [];
+    const sec = (title, body) => { if (body) out.push('<h2>' + esc(title) + '</h2>' + body); };
+    out.push('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
+      esc(s.meta.name) + ' - after-action report</title><style>' + REPORT_CSS + '</style></head><body><main>');
+    out.push('<p class="kicker">After-action report</p><h1>' + esc(s.meta.name) + '</h1><p class="sub">' + esc(typeLabel(s.meta.type)) + ' &middot; ' +
+      esc(s.meta.date) + ' &middot; ' + (sealed ? 'Sealed ' + esc(fmtUtc(s.seal.at)) : 'Draft, not sealed') + '</p>');
+
+    const plans = s.meta.plans.map((p) => p.name + (p.version ? ' (version ' + p.version + ')' : '')).join('; ');
+    const glance = [
+      ['Type', typeLabel(s.meta.type)],
+      ['Date', s.meta.date],
+      ['Started', fmtUtc(s.clock.startedAt)],
+      ['Ended', fmtUtc(s.clock.endedAt)],
+      ['Elapsed', s.clock.startedAt ? fmtElapsed(sm.elapsedMs) : ''],
+      ['Facilitator', s.meta.facilitator],
+      ['Scribe', s.meta.scribe],
+      ['Executive sponsor', s.meta.sponsor],
+      ['Location', s.meta.location],
+      ['Scenario', s.scenario ? s.scenario.title + ' (' + s.scenario.version + (s.scenario.custom ? ', custom pack' : '') + ')' : 'None, facilitator led'],
+      ['Plans exercised', plans],
+      ['Participants', s.participants.filter((p) => p.present).length + ' present of ' + s.participants.length + ' listed'],
+      ['Recovery targets', [s.meta.rtoTarget && 'RTO target ' + s.meta.rtoTarget + ' min', s.meta.rtoMeasured && 'RTO measured ' + s.meta.rtoMeasured + ' min',
+        s.meta.rpoTarget && 'RPO target ' + s.meta.rpoTarget + ' min', s.meta.rpoMeasured && 'RPO measured ' + s.meta.rpoMeasured + ' min'].filter(Boolean).join(', ')],
+      ['Result', s.result.outcome ? ratingLabel(s.result.outcome) : '']
+    ].filter((r) => r[1]);
+    out.push('<dl class="glance">' + glance.map((r) => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('') + '</dl>');
+
+    sec('Scope', block(s.meta.scope));
+    sec('Limitations', block(s.meta.limitations));
+    if (s.scenario) sec('Scenario', block(s.scenario.data.summary) + (s.scenario.data.disclaimer ? '<p class="muted">' + esc(s.scenario.data.disclaimer) + '</p>' : ''));
+
+    sec('Objectives', tableHtml(['Objective', 'Success criterion set before the start', 'Rating', 'Measured or noted'],
+      s.objectives.map((ob) => [ob.text, ob.criterion, ratingLabel(ob.rating), [ob.measured, ob.comment].filter(Boolean).join('. ')])));
+
+    const times = Object.keys(sm.firstByTag).map((t) => [tagLabel(t), fmtElapsed(sm.firstByTag[t])]);
+    if (times.length) sec('Time to first decision by type', tableHtml(['Decision type', 'Elapsed'], times));
+
+    sec('Timeline', tableHtml(['Elapsed', 'Type', 'Entry'],
+      s.log.map((en) => [fmtElapsed(en.ms), (ENTRY_LABEL[en.kind] || en.kind) + ' #' + en.n, entryText(s, en)])));
+
+    const exRows = [];
+    for (const inj of injectList(s)) {
+      if (inj.state.status !== 'released') continue;
+      for (const x of inj.state.expect) exRows.push([inj.title, x.text, expectLabel(x.status), x.status === 'pending' ? '' : fmtElapsed(x.ms)]);
+    }
+    sec('Expected actions', tableHtml(['Inject', 'Expected action', 'Result', 'Elapsed'], exRows));
+
+    const skipped = injectList(s).filter((x) => x.state.status === 'skipped').map((x) => x.title);
+    if (skipped.length) sec('Injects not played', '<p>' + esc(skipped.join('; ')) + '</p>');
+
+    sec('Findings', tableHtml(['Id', 'Kind', 'Category', 'Finding', 'Root cause'],
+      s.findings.map((f) => [f.id, f.kind === 'gap' ? 'Gap' : 'Strength', categoryLabel(f.category), f.text, f.rootCause])));
+    sec('Actions', tableHtml(['Id', 'Action', 'Owner', 'Due', 'Priority', 'Status'],
+      s.actions.map((a) => [a.id, a.text, a.owner, a.due, priorityLabel(a.priority), a.status])));
+    sec('Observations', block(s.result.observations));
+    sec('Lessons learned', block(s.result.lessons));
+    sec('Participants', tableHtml(['Name', 'Role', 'Present'],
+      s.participants.map((p) => [(s.seal && !s.seal.includeNames) ? p.name + ' (not in the evidence record)' : p.name, p.role, p.present ? 'Yes' : 'No'])));
+    sec('Sign-off', tableHtml(['Role', 'Name', 'Date'], s.signoff.map((x) => [x.role, x.name || '', x.date || ''])));
+
+    let integrity = '<p>Log entries: ' + s.log.length + '.<br>Log head: <code>' + esc(chainHead(s)) + '</code>';
+    if (sealed) integrity += '<br>Evidence record SHA-256: <code>' + esc(s.seal.recordHash) + '</code>';
+    integrity += '</p>';
+    if (o.verify) {
+      const v = verifySession(s);
+      integrity += '<p>' + (v.ok ? 'All integrity checks passed.' : 'Integrity checks failed: ' + esc(v.checks.filter((c) => !c.ok).map((c) => c.name).join(', ')) + '.') + '</p>';
+    }
+    integrity += '<p class="muted">Record the log head or the evidence hash somewhere that is not this file, such as a ticket or your GRC tool. A hash that sits only in the file it protects shows nothing if both are rewritten.</p>';
+    sec('Integrity', integrity);
+    out.push('<p class="muted">Generated by NaughtaDrill ' + esc(VERSION) + '.</p></main></body></html>');
+    return out.join('');
+  }
+
+  const mdc = (v) => String(v == null ? '' : v).replace(/[\\`*_{}\[\]<>|]/g, '\\$&').replace(/\r?\n/g, ' ');
+
+  function renderReportMarkdown(s) {
+    const sm = summarize(s, s.clock.endedAt ? Date.parse(s.clock.endedAt) : undefined);
+    const L = [];
+    const table = (heads, rows) => {
+      if (!rows.length) return;
+      L.push('| ' + heads.join(' | ') + ' |', '| ' + heads.map(() => '---').join(' | ') + ' |');
+      for (const r of rows) L.push('| ' + r.map(mdc).join(' | ') + ' |');
+      L.push('');
+    };
+    L.push('# ' + mdc(s.meta.name), '', mdc(typeLabel(s.meta.type)) + ', ' + mdc(s.meta.date) + ', ' + (s.seal ? 'sealed ' + fmtUtc(s.seal.at) : 'draft, not sealed'), '');
+    table(['Item', 'Value'], [
+      ['Started', fmtUtc(s.clock.startedAt)], ['Ended', fmtUtc(s.clock.endedAt)], ['Elapsed', s.clock.startedAt ? fmtElapsed(sm.elapsedMs) : ''],
+      ['Facilitator', s.meta.facilitator], ['Scribe', s.meta.scribe], ['Executive sponsor', s.meta.sponsor],
+      ['Scenario', s.scenario ? s.scenario.title + ' ' + s.scenario.version : 'None'],
+      ['Plans exercised', s.meta.plans.map((p) => p.name + (p.version ? ' ' + p.version : '')).join('; ')],
+      ['Result', s.result.outcome ? ratingLabel(s.result.outcome) : '']
+    ].filter((r) => r[1]));
+    if (s.meta.scope) L.push('## Scope', '', mdc(s.meta.scope), '');
+    if (s.meta.limitations) L.push('## Limitations', '', mdc(s.meta.limitations), '');
+    if (s.objectives.length) { L.push('## Objectives', ''); table(['Objective', 'Success criterion', 'Rating', 'Measured'], s.objectives.map((o) => [o.text, o.criterion, ratingLabel(o.rating), o.measured])); }
+    L.push('## Timeline', '');
+    table(['Elapsed', 'Type', 'Entry'], s.log.map((en) => [fmtElapsed(en.ms), ENTRY_LABEL[en.kind] || en.kind, entryText(s, en)]));
+    if (s.findings.length) { L.push('## Findings', ''); table(['Id', 'Kind', 'Category', 'Finding', 'Root cause'], s.findings.map((f) => [f.id, f.kind, categoryLabel(f.category), f.text, f.rootCause])); }
+    if (s.actions.length) { L.push('## Actions', ''); table(['Id', 'Action', 'Owner', 'Due', 'Priority'], s.actions.map((a) => [a.id, a.text, a.owner, a.due, priorityLabel(a.priority)])); }
+    if (s.result.observations) L.push('## Observations', '', mdc(s.result.observations), '');
+    if (s.result.lessons) L.push('## Lessons learned', '', mdc(s.result.lessons), '');
+    L.push('## Integrity', '', 'Log entries: ' + s.log.length, '', 'Log head: `' + chainHead(s) + '`', '');
+    if (s.seal) L.push('Evidence record SHA-256: `' + s.seal.recordHash + '`', '');
+    return L.join('\n');
+  }
+
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(b) {
+    let c = 0xffffffff;
+    for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function concat(chunks) {
+    const total = chunks.reduce((n, c) => n + c.length, 0);
+    const out = new Uint8Array(total);
+    let at = 0;
+    for (const c of chunks) { out.set(c, at); at += c.length; }
+    return out;
+  }
+
+  function zip(files, now) {
+    const d = new Date(now == null ? Date.now() : now);
+    const dosTime = (d.getUTCHours() << 11) | (d.getUTCMinutes() << 5) | (d.getUTCSeconds() >> 1);
+    const dosDate = ((Math.max(1980, d.getUTCFullYear()) - 1980) << 9) | ((d.getUTCMonth() + 1) << 5) | d.getUTCDate();
+    const chunks = [];
+    const central = [];
+    let offset = 0;
+    for (const f of files) {
+      const name = utf8(f.name);
+      const data = f.data;
+      const crc = crc32(data);
+      const local = new Uint8Array(30 + name.length);
+      const v = new DataView(local.buffer);
+      v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(8, 0, true);
+      v.setUint16(10, dosTime, true); v.setUint16(12, dosDate, true); v.setUint32(14, crc, true);
+      v.setUint32(18, data.length, true); v.setUint32(22, data.length, true); v.setUint16(26, name.length, true); v.setUint16(28, 0, true);
+      local.set(name, 30);
+      chunks.push(local, data);
+      const cen = new Uint8Array(46 + name.length);
+      const c = new DataView(cen.buffer);
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+      c.setUint16(12, dosTime, true); c.setUint16(14, dosDate, true); c.setUint32(16, crc, true);
+      c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true);
+      c.setUint32(42, offset, true);
+      cen.set(name, 46);
+      central.push(cen);
+      offset += local.length + data.length;
+    }
+    const cd = concat(central);
+    const end = new Uint8Array(22);
+    const e = new DataView(end.buffer);
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+    e.setUint32(12, cd.length, true); e.setUint32(16, offset, true);
+    return concat(chunks.concat([cd, end]));
+  }
+
+  function slug(name) {
+    const t = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/g, '');
+    return t || 'exercise';
+  }
+
+  function buildBundle(s, now) {
+    const base = slug(s.meta.name) + '-' + s.meta.date;
+    const files = [
+      { name: base + '/after-action-report.html', data: utf8(renderReportHtml(s, { verify: true })) },
+      { name: base + '/after-action-report.md', data: utf8(renderReportMarkdown(s)) },
+      { name: base + '/actions.csv', data: utf8(actionsCsv(s)) },
+      { name: base + '/register-row.csv', data: utf8(registerRowCsv(s)) }
+    ];
+    if (s.seal) files.push({ name: base + '/evidence.json', data: utf8(evidenceFile(s)) });
+    files.push({ name: base + '/session.json', data: utf8(JSON.stringify(s, null, 2) + '\n') });
+    files.push({ name: base + '/VERIFY.txt', data: utf8('Open session.json in the Verify tab of naughtadrill.html, or run: node verify.mjs session.json\n') });
+    return zip(files, now);
+  }
+
+  function poisoned(v, depth) {
+    if (depth > 24) return true;
+    if (Array.isArray(v)) return v.some((x) => poisoned(x, depth + 1));
+    if (isObj(v)) {
+      for (const k of Object.keys(v)) {
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype') return true;
+        if (poisoned(v[k], depth + 1)) return true;
+      }
+    }
+    return false;
+  }
+
+  function sanitizeSession(input) {
+    const errors = [];
+    const fail = (m) => errors.push(m);
+    if (!isObj(input)) return { ok: false, errors: ['The file is not an exercise'], session: null };
+    if (poisoned(input, 0)) return { ok: false, errors: ['The file contains keys that are not allowed or is nested too deeply'], session: null };
+    if (input.schema !== SESSION_SCHEMA) return { ok: false, errors: ['Not a NaughtaDrill exercise file (schema is ' + String(input.schema).slice(0, 40) + ')'], session: null };
+
+    const s = (v, max) => {
+      if (v === undefined || v === null) return '';
+      if (typeof v !== 'string') { fail('A text field has the wrong type'); return ''; }
+      if (v.length > max) { fail('A text field is longer than ' + max + ' characters'); return v.slice(0, max); }
+      return v;
+    };
+    const arr = (v, max, what) => {
+      if (v === undefined) return [];
+      if (!Array.isArray(v)) { fail(what + ' must be a list'); return []; }
+      if (v.length > max) { fail(what + ' has more than ' + max + ' items'); return v.slice(0, max); }
+      return v;
+    };
+    const obj = (v, what) => { if (!isObj(v)) { fail(what + ' is missing'); return {}; } return v; };
+    const oneOf = (v, set, dflt) => (set.includes(v) ? v : dflt);
+
+    const out = { schema: SESSION_SCHEMA };
+    out.id = /^[a-z0-9-]{4,64}$/.test(input.id) ? input.id : (fail('The exercise id is not valid'), randomId());
+    out.tool = s(input.tool, 40);
+    out.createdAt = s(input.createdAt, 40);
+    out.updatedAt = s(input.updatedAt, 40);
+
+    const m = obj(input.meta, 'meta');
+    out.meta = {
+      name: s(m.name, LIMITS.short), type: oneOf(m.type, EXERCISE_TYPES.map((t) => t.id), 'tabletop'), date: s(m.date, 10),
+      facilitator: s(m.facilitator, 100), scribe: s(m.scribe, 100), sponsor: s(m.sponsor, 100), location: s(m.location, 100),
+      scope: s(m.scope, LIMITS.text), limitations: s(m.limitations, LIMITS.text),
+      plans: arr(m.plans, LIMITS.plans, 'plans').map((p) => ({ name: s(isObj(p) ? p.name : '', 100), version: s(isObj(p) ? p.version : '', 40) })),
+      rtoTarget: s(m.rtoTarget, 20), rtoMeasured: s(m.rtoMeasured, 20), rpoTarget: s(m.rpoTarget, 20), rpoMeasured: s(m.rpoMeasured, 20)
+    };
+
+    if (input.scenario === null) out.scenario = null;
+    else {
+      const sc = obj(input.scenario, 'scenario');
+      const v = validateScenario(sc.data);
+      if (!v.ok) v.errors.forEach((e) => fail('Embedded scenario: ' + e));
+      out.scenario = { id: s(sc.id, 64), version: s(sc.version, 20), title: s(sc.title, LIMITS.short), hash: s(sc.hash, 64), custom: !!sc.custom, data: v.scenario };
+    }
+
+    out.participants = arr(input.participants, LIMITS.participants, 'participants').map((p) => {
+      const q = isObj(p) ? p : {};
+      return { id: s(q.id, 20), name: s(q.name, 100), role: s(q.role, 60), present: q.present !== false };
+    });
+    out.objectives = arr(input.objectives, 30, 'objectives').map((o) => {
+      const q = isObj(o) ? o : {};
+      return { id: s(q.id, 64), text: s(q.text, 400), criterion: s(q.criterion, 400), rating: oneOf(q.rating, RATINGS, ''), measured: s(q.measured, 200), comment: s(q.comment, 400) };
+    });
+
+    out.injects = {};
+    const rawInj = obj(input.injects, 'injects');
+    const expState = (e) => {
+      const q = isObj(e) ? e : {};
+      return { text: s(q.text, 500), status: oneOf(q.status, EXPECT_STATES, 'pending'), at: s(q.at, 40), ms: Number.isFinite(q.ms) ? q.ms : 0 };
+    };
+    const injState = (st) => {
+      const q = isObj(st) ? st : {};
+      return { status: oneOf(q.status, ['pending', 'released', 'skipped'], 'pending'), releasedAt: s(q.releasedAt, 40), ms: Number.isFinite(q.ms) ? q.ms : 0, expect: arr(q.expect, 12, 'expected actions').map(expState) };
+    };
+    if (out.scenario && out.scenario.data) for (const inj of out.scenario.data.injects) out.injects[inj.id] = injState(rawInj[inj.id]);
+
+    out.adhoc = arr(input.adhoc, 50, 'ad hoc injects').map((a) => {
+      const q = isObj(a) ? a : {};
+      return {
+        id: s(q.id, 20), adhoc: true, at: 0, clock: s(q.clock, 40), phase: 'Ad hoc', title: s(q.title, LIMITS.short), from: s(q.from, 100), body: s(q.body, LIMITS.text),
+        roles: [], tags: [], questions: [], expect: arr(q.expect, 12, 'expected actions').map((x) => s(x, 500)), notes: '', state: injState(q.state)
+      };
+    });
+
+    const KEYS = ['n', 't', 'ms', 'kind', 'text', 'by', 'tags', 'inject', 'ref', 'status', 'idx', 'clock', 'objectivesHash', 'prev', 'hash'];
+    out.log = arr(input.log, LIMITS.log, 'log').map((en, i) => {
+      const q = isObj(en) ? en : {};
+      const e = {};
+      for (const k of KEYS) {
+        if (!has(q, k)) continue;
+        const v = q[k];
+        if (['n', 'ms', 'ref', 'idx'].includes(k)) { if (Number.isFinite(v)) e[k] = v; else fail('Log entry ' + (i + 1) + ' has a bad ' + k); }
+        else if (k === 'tags') { if (Array.isArray(v) && v.length <= 8 && v.every((x) => typeof x === 'string' && x.length <= 24)) e.tags = v; else fail('Log entry ' + (i + 1) + ' has bad tags'); }
+        else if (typeof v === 'string' && v.length <= (k === 'text' ? LIMITS.text : 200)) e[k] = v;
+        else fail('Log entry ' + (i + 1) + ' has a bad ' + k);
+      }
+      if (!LOG_KINDS.includes(e.kind)) fail('Log entry ' + (i + 1) + ' has an unknown type');
+      return e;
+    });
+
+    out.findings = arr(input.findings, LIMITS.findings, 'findings').map((f) => {
+      const q = isObj(f) ? f : {};
+      return { id: s(q.id, 20), kind: q.kind === 'strength' ? 'strength' : 'gap', category: oneOf(q.category, CATEGORIES.map((c) => c.id), 'process'), text: s(q.text, LIMITS.text), rootCause: s(q.rootCause, LIMITS.text), inject: s(q.inject, 64) };
+    });
+    out.actions = arr(input.actions, LIMITS.actions, 'actions').map((a) => {
+      const q = isObj(a) ? a : {};
+      return { id: s(q.id, 20), text: s(q.text, LIMITS.text), owner: s(q.owner, 100), due: /^\d{4}-\d{2}-\d{2}$/.test(q.due || '') ? q.due : '', priority: oneOf(q.priority, PRIORITIES, 'medium'), finding: s(q.finding, 64), status: q.status === 'closed' ? 'closed' : 'open' };
+    });
+
+    const c = obj(input.clock, 'clock');
+    out.clock = {
+      state: oneOf(c.state, ['idle', 'running', 'paused', 'ended'], 'idle'),
+      runStartedAt: Number.isFinite(c.runStartedAt) ? c.runStartedAt : null,
+      accumulatedMs: Number.isFinite(c.accumulatedMs) && c.accumulatedMs >= 0 ? c.accumulatedMs : 0,
+      startedAt: s(c.startedAt, 40), endedAt: s(c.endedAt, 40)
+    };
+    const r = obj(input.result, 'result');
+    out.result = { outcome: oneOf(r.outcome, OUTCOMES, ''), observations: s(r.observations, LIMITS.long), lessons: s(r.lessons, LIMITS.long) };
+    out.signoff = arr(input.signoff, 6, 'sign-off').map((x) => {
+      const q = isObj(x) ? x : {};
+      return { role: s(q.role, 60), name: s(q.name, 100), date: s(q.date, 10) };
+    });
+    if (input.seal === null || input.seal === undefined) out.seal = null;
+    else {
+      const sl = obj(input.seal, 'seal');
+      out.seal = { at: s(sl.at, 40), includeNames: !!sl.includeNames, head: s(sl.head, 64), recordHash: s(sl.recordHash, 64) };
+    }
+    return { ok: errors.length === 0, errors, session: out };
+  }
+
+  return {
+    VERSION, SCENARIO_SCHEMA, SESSION_SCHEMA, EVIDENCE_SCHEMA, EXERCISE_TYPES, DECISION_TAGS, CATEGORIES, EXPECT_STATES, RATINGS, PRIORITIES, OUTCOMES, LIMITS,
+    sha256Hex, sha256Bytes, canonical, randomId, cleanText, fmtElapsed, fmtUtc, typeLabel, tagLabel, categoryLabel, ratingLabel, expectLabel, priorityLabel,
+    validateScenario, scenarioHash, newSession, cloneSetup, elapsedMs, startExercise, pauseExercise, resumeExercise, endExercise, recoverRunning,
+    injectList, releaseInject, skipInject, addAdhocInject, markExpect, logEntry, amendEntry, addParticipant, addFinding, addAction, removeItem,
+    chainHead, verifyChain, verifySession, matchesRecorded, summarize, buildEvidence, sealSession, evidenceFile,
+    csvCell, actionsCsv, registerRowCsv, esc, renderReportHtml, renderReportMarkdown, crc32, zip, slug, buildBundle, sanitizeSession, utf8
+  };
+});
+</script>
+<script>
+(function () {
+'use strict';
+const D = window.NaughtaDrill;
+const NS = 'http://www.w3.org/2000/svg';
+const now = () => Date.now();
+let S = null;
+let view = 'home';
+let theme = 'dark';
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) {
+    for (const k of Object.keys(attrs)) {
+      const v = attrs[k];
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (k === 'value' || k === 'checked' || k === 'disabled' || k === 'selected') el[k] = v;
+      else el.setAttribute(k, v === true ? '' : String(v));
+    }
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid === undefined || kid === null || kid === false) continue;
+    el.append(kid);
+  }
+  return el;
+}
+
+function put(el, ...kids) {
+  el.replaceChildren(...kids.flat(Infinity).filter((k) => k !== null && k !== undefined && k !== false));
+}
+
+const ICONS = {
+  play: 'M7 4l13 8-13 8z',
+  pause: 'M7 4h3.5v16H7zM13.5 4H17v16h-3.5z',
+  stop: 'M6 6h12v12H6z',
+  plus: 'M12 5v14M5 12h14',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  x: 'M6 6l12 12M18 6L6 18',
+  download: 'M12 4v11M7.5 11L12 15.5 16.5 11M5 20h14',
+  upload: 'M12 16V5M7.5 9L12 4.5 16.5 9M5 20h14',
+  shield: 'M12 3l8 3v6c0 5-3.4 7.8-8 9-4.6-1.2-8-4-8-9V6z',
+  sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  moon: 'M20 14.5A8.5 8.5 0 019.5 4 8.5 8.5 0 1020 14.5z',
+  screen: 'M3 5h18v11H3zM8 20h8M12 16v4',
+  skip: 'M5 5l9 7-9 7zM18 5v14',
+  trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',
+  lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3',
+  help: 'M9.5 9a2.5 2.5 0 115 0c0 1.8-2.5 2-2.5 4M12 17v.5M12 3a9 9 0 100 18 9 9 0 000-18z',
+  circle: 'M12 6a6 6 0 100 12 6 6 0 000-12z',
+  copy: 'M8 8h11v12H8zM5 16V4h11',
+  clock: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 8v4.5l3 2',
+  print: 'M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z',
+  repeat: 'M17 2l3 3-3 3M4 11V9a4 4 0 014-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 01-4 4H4'
+};
+const FILLED = new Set(['play', 'pause', 'stop', 'skip']);
+
+function icon(name, size) {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', String(size || 16));
+  svg.setAttribute('height', String(size || 16));
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'i' + (FILLED.has(name) ? ' fill' : ''));
+  const p = document.createElementNS(NS, 'path');
+  p.setAttribute('d', ICONS[name] || '');
+  svg.append(p);
+  return svg;
+}
+
+function btn(label, o) {
+  const x = o || {};
+  return h('button', {
+    type: 'button', class: 'btn' + (x.kind ? ' ' + x.kind : ''), id: x.id, title: x.title, disabled: x.disabled, onclick: x.onclick,
+    'aria-label': x.label, 'aria-pressed': x.pressed
+  }, x.icon ? icon(x.icon) : null, label ? h('span', null, label) : null, x.kbd ? h('kbd', { 'aria-hidden': 'true' }, x.kbd) : null);
+}
+
+const chip = (text, kind) => h('span', { class: 'chip' + (kind ? ' ' + kind : '') }, text);
+
+function paras(t) {
+  return String(t || '').split(/\n{2,}/).filter((x) => x.trim()).map((p) => h('p', null, p.split('\n').flatMap((line, i) => (i ? [h('br'), line] : [line]))));
+}
+
+const LS = (() => {
+  const mem = new Map();
+  let durable = true;
+  return {
+    get(k) {
+      try { const v = localStorage.getItem(k); if (v !== null) return v; } catch (e) { durable = false; }
+      return mem.has(k) ? mem.get(k) : null;
+    },
+    set(k, v) {
+      try { localStorage.setItem(k, v); mem.delete(k); return true; } catch (e) { mem.set(k, v); durable = false; return false; }
+    },
+    del(k) {
+      try { localStorage.removeItem(k); } catch (e) { durable = false; }
+      mem.delete(k);
+    },
+    get durable() { return durable; }
+  };
+})();
+
+function loadIndex() {
+  try {
+    const v = JSON.parse(LS.get('naughtadrill.index') || '[]');
+    return Array.isArray(v) ? v.filter((x) => x && typeof x.id === 'string') : [];
+  } catch (e) { return []; }
+}
+
+function statusOf(s) {
+  if (s.seal) return 'sealed';
+  return { idle: 'setup', running: 'running', paused: 'paused', ended: 'debrief' }[s.clock.state] || 'setup';
+}
+const STATUS_TEXT = { setup: 'Setup', running: 'Running', paused: 'Paused', debrief: 'Debrief', sealed: 'Sealed' };
+const statusText = (k) => STATUS_TEXT[k] || k;
+
+let warnedStorage = false;
+function persist(s) {
+  const a = LS.set('naughtadrill.s.' + s.id, JSON.stringify(s));
+  const idx = loadIndex().filter((x) => x.id !== s.id);
+  idx.unshift({ id: s.id, name: s.meta.name, date: s.meta.date, status: statusOf(s), updated: s.updatedAt, scenario: s.scenario ? s.scenario.title : '' });
+  idx.sort((x, y) => String(y.updated).localeCompare(String(x.updated)));
+  const b = LS.set('naughtadrill.index', JSON.stringify(idx));
+  if (!(a && b) && !warnedStorage) {
+    warnedStorage = true;
+    toast('This browser is not keeping autosave data. Export the exercise before you close the tab.', 'error');
+  }
+}
+
+function removeSession(id) {
+  LS.del('naughtadrill.s.' + id);
+  LS.set('naughtadrill.index', JSON.stringify(loadIndex().filter((x) => x.id !== id)));
+}
+
+let saveTimer = 0;
+function touch() {
+  if (!S || S.seal) return;
+  S.updatedAt = new Date().toISOString();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => persist(S), 250);
+}
+function saveNow() {
+  clearTimeout(saveTimer);
+  if (S) persist(S);
+}
+
+function act(fn) {
+  try {
+    const r = fn();
+    saveNow();
+    return r === undefined ? true : r;
+  } catch (e) {
+    toast(e && e.message ? e.message : String(e), 'error');
+    return false;
+  }
+}
+
+function toast(msg, kind) {
+  const box = document.getElementById('toasts');
+  if (!box) return;
+  const t = h('div', { class: 'toast ' + (kind || ''), role: kind === 'error' ? 'alert' : 'status' }, msg);
+  box.append(t);
+  setTimeout(() => t.remove(), kind === 'error' ? 7000 : 3200);
+}
+
+function openDialog(title, content, buttons) {
+  return new Promise((resolve) => {
+    const dlg = h('dialog', { class: 'dlg', 'aria-label': title });
+    let done = false;
+    const close = (v) => {
+      if (done) return;
+      done = true;
+      dlg.close();
+      dlg.remove();
+      resolve(v);
+    };
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(null); });
+    dlg.append(
+      h('h2', null, title),
+      h('div', { class: 'dlg-body' }, content),
+      h('div', { class: 'dlg-actions' }, buttons.map((b) => btn(b.label, { kind: b.kind, onclick: () => close(typeof b.value === 'function' ? b.value() : b.value) })))
+    );
+    document.body.append(dlg);
+    dlg.showModal();
+    const first = dlg.querySelector('[data-autofocus]') || dlg.querySelector('.dlg-actions .btn.primary') || dlg.querySelector('.dlg-actions .btn');
+    if (first) first.focus();
+  });
+}
+
+const confirmDialog = (title, text, label, kind) =>
+  openDialog(title, h('p', null, text), [{ label: 'Cancel', value: false }, { label: label || 'Confirm', value: true, kind: kind || 'primary' }]).then((v) => v === true);
+
+function errorList(title, errors) {
+  return openDialog(title, h('ul', { class: 'errs' }, errors.slice(0, 12).map((e) => h('li', null, e)), errors.length > 12 ? h('li', null, '...and ' + (errors.length - 12) + ' more') : null),
+    [{ label: 'Close', value: true, kind: 'primary' }]);
+}
+
+function download(name, mime, data) {
+  const url = URL.createObjectURL(new Blob([data], { type: mime }));
+  const a = h('a', { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast('Downloaded ' + name);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    const ta = h('textarea', { 'aria-hidden': 'true', class: 'sr' });
+    ta.value = text;
+    document.body.append(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (err) { /* nothing else to try */ }
+    ta.remove();
+  }
+  toast('Copied');
+}
+
+async function readFile(file, max) {
+  if (file.size > (max || 8 * 1024 * 1024)) throw new Error('That file is too large');
+  return file.text();
+}
+
+const locked = () => !!(S && S.seal);
+const elapsed = () => (S ? D.elapsedMs(S, now()) : 0);
+
+function field(label, control, hint, cls) {
+  return h('label', { class: 'field' + (cls ? ' ' + cls : '') }, h('span', { class: 'lbl' }, label), control, hint ? h('span', { class: 'hint' }, hint) : null);
+}
+
+function input(obj, key, o) {
+  const x = o || {};
+  const el = h('input', {
+    type: x.type || 'text', maxlength: x.max || 200, placeholder: x.placeholder, disabled: x.disabled, list: x.list, 'aria-label': x.label, class: x.class, inputmode: x.inputmode
+  });
+  el.value = obj[key] == null ? '' : obj[key];
+  el.addEventListener('input', () => {
+    obj[key] = D.cleanText(el.value, x.max || 200);
+    touch();
+    if (x.after) x.after();
+  });
+  return el;
+}
+
+function area(obj, key, o) {
+  const x = o || {};
+  const el = h('textarea', { rows: x.rows || 3, maxlength: x.max || 4000, placeholder: x.placeholder, disabled: x.disabled, 'aria-label': x.label });
+  el.value = obj[key] == null ? '' : obj[key];
+  el.addEventListener('input', () => {
+    obj[key] = D.cleanText(el.value, x.max || 4000);
+    touch();
+  });
+  return el;
+}
+
+function select(options, value, onchange, o) {
+  const x = o || {};
+  const el = h('select', { disabled: x.disabled, 'aria-label': x.label, class: x.class }, options.map((p) => h('option', { value: p[0] }, p[1])));
+  el.value = value;
+  el.addEventListener('change', () => onchange(el.value));
+  return el;
+}
+
+function roleName(id) {
+  if (S && S.scenario) {
+    const r = S.scenario.data.roles.find((x) => x.id === id);
+    if (r) return r.name;
+  }
+  return id;
+}
+
+const DEFAULT_ROLES = ['Incident commander', 'Security lead', 'IT operations', 'Legal counsel', 'Privacy officer', 'Communications', 'Executive sponsor'];
+
+function roleNames() {
+  const base = S && S.scenario && S.scenario.data.roles.length ? S.scenario.data.roles.map((r) => r.name) : DEFAULT_ROLES;
+  const seen = new Set(base);
+  for (const p of S ? S.participants : []) if (p.role && !seen.has(p.role)) { seen.add(p.role); base.push(p.role); }
+  return base;
+}
+
+function injectTitle(id) {
+  const hit = S ? D.injectList(S).find((x) => x.id === id) : null;
+  return hit ? hit.title : id;
+}
+
+function uniqueId(list, base) {
+  let n = list.length + 1;
+  while (list.some((x) => x.id === base + n)) n++;
+  return base + n;
+}
+
+const BUILTIN = (() => {
+  try {
+    return JSON.parse(document.getElementById('builtin-scenarios').textContent)
+      .map((p) => D.validateScenario(p))
+      .filter((r) => r.ok)
+      .map((r) => r.scenario);
+  } catch (e) {
+    return [];
+  }
+})();
+
+function createExercise(sc, custom) {
+  S = D.newSession({ scenario: sc, custom: !!custom, now: now() });
+  persist(S);
+  go('setup');
+}
+
+async function importScenario(file) {
+  try {
+    const r = D.validateScenario(JSON.parse(await readFile(file, 2 * 1024 * 1024)));
+    if (!r.ok) { await errorList('That scenario file has problems', r.errors); return; }
+    createExercise(r.scenario, true);
+  } catch (e) {
+    toast(e instanceof SyntaxError ? 'That file is not valid JSON.' : e.message, 'error');
+  }
+}
+
+async function importExercise(file) {
+  try {
+    const r = D.sanitizeSession(JSON.parse(await readFile(file)));
+    if (!r.ok) { await errorList('That exercise file has problems', r.errors); return; }
+    if (loadIndex().some((x) => x.id === r.session.id)) {
+      const ok = await confirmDialog('Replace the saved copy?', 'An exercise with the same id is already on this device. Importing replaces it.', 'Replace', 'danger');
+      if (!ok) return;
+    }
+    persist(r.session);
+    toast('Imported ' + (r.session.meta.name || 'exercise'));
+    openSession(r.session.id);
+  } catch (e) {
+    toast(e instanceof SyntaxError ? 'That file is not valid JSON.' : e.message, 'error');
+  }
+}
+
+function filePicker(label, accept, onfile, o) {
+  const x = o || {};
+  const el = h('input', { type: 'file', accept, class: 'sr', tabindex: '-1', 'aria-hidden': 'true' });
+  el.addEventListener('change', () => {
+    if (el.files && el.files[0]) onfile(el.files[0]);
+    el.value = '';
+  });
+  return h('span', null, btn(label, { icon: x.icon || 'upload', kind: x.kind, onclick: () => el.click() }), el);
+}
+
+function scenarioCard(sc) {
+  return h('article', { class: 'card sc' },
+    h('div', { class: 'sc-top' }, chip(sc.kind === 'technical' ? 'Technical' : 'Tabletop', sc.kind), h('span', { class: 'muted' }, sc.duration + ' min, ' + sc.injects.length + ' injects')),
+    h('h3', null, sc.title),
+    h('p', { class: 'clamp' }, sc.summary),
+    btn('Use this scenario', { kind: 'primary', onclick: () => createExercise(sc, false) }));
+}
+
+function homeView() {
+  const idx = loadIndex();
+  const live = idx.filter((x) => x.status === 'running' || x.status === 'paused');
+  const root = h('div', { class: 'home stack' });
+
+  if (live.length) {
+    root.append(h('section', { class: 'card resume' }, h('h2', null, 'In progress'),
+      live.map((x) => h('div', { class: 'rowline' },
+        h('div', { class: 'grow' }, h('strong', null, x.name), h('span', { class: 'muted' }, '  ' + statusText(x.status))),
+        btn('Resume', { kind: 'primary', icon: 'play', onclick: () => openSession(x.id) })))));
+  }
+
+  root.append(h('section', null,
+    h('h2', { class: 'sect' }, 'New exercise'),
+    h('div', { class: 'cards' },
+      BUILTIN.map(scenarioCard),
+      h('article', { class: 'card sc' },
+        h('div', { class: 'sc-top' }, chip('Open format')),
+        h('h3', null, 'Facilitator led'),
+        h('p', { class: 'clamp' }, 'No scenario. Name the exercise, put your own prompts in front of the room as ad hoc injects, and log what the room decides.'),
+        btn('Start blank', { onclick: () => createExercise(null, false) })),
+      h('article', { class: 'card sc' },
+        h('div', { class: 'sc-top' }, chip('Your own pack')),
+        h('h3', null, 'Import a scenario file'),
+        h('p', { class: 'clamp' }, 'A scenario pack is one JSON file. The format is in docs/SCENARIOS.md. The file is checked before it is used.'),
+        filePicker('Choose a file', '.json,application/json', importScenario)))));
+
+  const rows = idx.map((x) => h('tr', null,
+    h('td', null, h('strong', null, x.name || 'Untitled exercise'), x.scenario ? h('div', { class: 'muted small' }, x.scenario) : null),
+    h('td', null, x.date || ''),
+    h('td', null, chip(statusText(x.status), 'state ' + x.status)),
+    h('td', { class: 'muted small' }, x.updated ? new Date(x.updated).toLocaleString() : ''),
+    h('td', { class: 'right nowrap' },
+      btn('Open', { onclick: () => openSession(x.id) }),
+      btn('', { icon: 'repeat', label: 'Run ' + (x.name || 'exercise') + ' again', title: 'Run again: copy the setup into a new exercise', kind: 'ghost', onclick: () => runAgain(x.id) }),
+      btn('', { icon: 'download', label: 'Download ' + (x.name || 'exercise'), kind: 'ghost', onclick: () => exportSession(x.id) }),
+      btn('', { icon: 'trash', label: 'Delete ' + (x.name || 'exercise'), kind: 'ghost', onclick: () => deleteSession(x) }))));
+
+  root.append(h('section', { class: 'card' },
+    h('div', { class: 'card-head' }, h('h2', null, 'Exercises on this device'),
+      h('div', { class: 'row-actions' }, filePicker('Import exercise', '.json,application/json', importExercise, { kind: 'ghost' }))),
+    rows.length
+      ? h('div', { class: 'tblwrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Exercise', 'Date', 'Status', 'Updated', ''].map((t) => h('th', null, t)))), h('tbody', null, rows)))
+      : h('p', { class: 'muted' }, 'Nothing saved yet. Exercises are kept in this browser until you delete them.')));
+
+  root.append(h('p', { class: 'foot muted small' }, 'NaughtaDrill ' + D.VERSION + '. Everything stays in this browser. The page makes no network requests.'));
+  return root;
+}
+
+function exportSession(id) {
+  const raw = LS.get('naughtadrill.s.' + id);
+  if (!raw) { toast('That exercise is no longer on this device.', 'error'); return; }
+  try {
+    const s = JSON.parse(raw);
+    download(D.slug(s.meta && s.meta.name) + '-' + ((s.meta && s.meta.date) || 'exercise') + '.session.json', 'application/json', JSON.stringify(s, null, 2) + '\n');
+  } catch (e) {
+    toast('Could not read the saved exercise.', 'error');
+  }
+}
+
+function runAgain(id) {
+  const raw = LS.get('naughtadrill.s.' + id);
+  let r;
+  try { r = raw ? D.sanitizeSession(JSON.parse(raw)) : { ok: false, errors: ['That exercise is no longer on this device'] }; } catch (e) { r = { ok: false, errors: ['The saved copy is not valid JSON'] }; }
+  if (!r.ok) { errorList('Could not copy that exercise', r.errors); return; }
+  S = D.cloneSetup(r.session, { now: now() });
+  persist(S);
+  toast('New exercise with the same setup. Check it, then start.');
+  go('setup');
+}
+
+async function deleteSession(x) {
+  const ok = await confirmDialog('Delete this exercise?', 'This removes ' + (x.name || 'the exercise') + ' from this device. It cannot be undone. Download a copy first if you need one.', 'Delete', 'danger');
+  if (!ok) return;
+  removeSession(x.id);
+  if (S && S.id === x.id) S = null;
+  rerender();
+}
+
+function plansCard(dis) {
+  const rows = h('div', { class: 'rows' });
+  S.meta.plans.forEach((p, i) => rows.append(h('div', { class: 'rowline' },
+    h('div', { class: 'grow' }, input(p, 'name', { placeholder: 'Plan name', max: 100, disabled: dis, label: 'Plan name' })),
+    input(p, 'version', { placeholder: 'Version', max: 40, disabled: dis, label: 'Plan version', class: 'narrow' }),
+    btn('', { icon: 'trash', label: 'Remove plan', kind: 'ghost', disabled: dis, onclick: () => { S.meta.plans.splice(i, 1); touch(); rerender(); } }))));
+  return h('section', { class: 'card', id: 'plans' }, h('h2', null, 'Plans exercised'),
+    rows.childNodes.length ? rows : h('p', { class: 'muted' }, 'Name the plans, runbooks or procedures this exercise tests, with the version.'),
+    btn('Add plan', { icon: 'plus', disabled: dis || S.meta.plans.length >= D.LIMITS.plans, onclick: () => { S.meta.plans.push({ name: '', version: '' }); touch(); rerender('#plans .rowline:last-of-type input'); } }));
+}
+
+function participantsCard(dis) {
+  const add = () => {
+    const n = document.getElementById('new-p-name');
+    const r = document.getElementById('new-p-role');
+    if (act(() => D.addParticipant(S, { name: n.value, role: r.value }))) rerender('#new-p-name');
+  };
+  const enter = (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+  const rows = S.participants.map((p) => h('div', { class: 'rowline' },
+    h('div', { class: 'grow' }, input(p, 'name', { max: 100, disabled: dis, label: 'Participant name' })),
+    input(p, 'role', { max: 60, disabled: dis, list: 'roles-list', label: 'Role', class: 'mid' }),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: p.present, disabled: dis, onchange: (e) => { p.present = e.target.checked; touch(); } }), h('span', null, 'Present')),
+    btn('', { icon: 'trash', label: 'Remove ' + p.name, kind: 'ghost', disabled: dis, onclick: () => { D.removeItem(S, 'participants', p.id); touch(); rerender(); } })));
+  const nameEl = h('input', { id: 'new-p-name', type: 'text', maxlength: 100, placeholder: 'Name', 'aria-label': 'New participant name', disabled: dis, onkeydown: enter });
+  const roleEl = h('input', { id: 'new-p-role', type: 'text', maxlength: 60, placeholder: 'Role', list: 'roles-list', 'aria-label': 'New participant role', disabled: dis, class: 'mid', onkeydown: enter });
+  return h('section', { class: 'card', id: 'participants' }, h('h2', null, 'Participants'),
+    h('datalist', { id: 'roles-list' }, roleNames().map((r) => h('option', { value: r }))),
+    rows.length ? h('div', { class: 'rows' }, rows) : h('p', { class: 'muted' }, 'Nobody listed yet.'),
+    h('div', { class: 'rowline add' }, h('div', { class: 'grow' }, nameEl), roleEl, btn('Add', { icon: 'plus', disabled: dis, onclick: add })));
+}
+
+function objectivesCard(dis) {
+  const fixed = S.clock.state !== 'idle';
+  const off = dis || fixed;
+  const rows = S.objectives.map((o, i) => h('div', { class: 'obj' },
+    h('div', { class: 'grow' },
+      field('Objective', input(o, 'text', { max: 400, disabled: off, label: 'Objective ' + (i + 1) })),
+      field('Success criterion', input(o, 'criterion', { max: 400, disabled: off, label: 'Success criterion ' + (i + 1) }))),
+    btn('', { icon: 'trash', label: 'Remove objective ' + (i + 1), kind: 'ghost', disabled: off, onclick: () => { S.objectives.splice(i, 1); touch(); rerender(); } })));
+  return h('section', { class: 'card', id: 'objectives' },
+    h('div', { class: 'card-head' }, h('h2', null, 'Objectives and success criteria'),
+      fixed ? h('span', { class: 'muted small lockline' }, icon('lock', 14), 'Locked since the start') : h('span', { class: 'muted small' }, 'Set before the start, locked at the start')),
+    rows.length ? h('div', { class: 'rows' }, rows) : h('p', { class: 'muted' }, 'No objectives yet. A criterion written before the exercise is what makes the result mean something.'),
+    btn('Add objective', {
+      icon: 'plus', disabled: off || S.objectives.length >= 30,
+      onclick: () => { S.objectives.push({ id: uniqueId(S.objectives, 'obj-'), text: '', criterion: '', rating: '', measured: '', comment: '' }); touch(); rerender('#objectives .obj:last-of-type input'); }
+    }));
+}
+
+function scenarioCardSide() {
+  if (!S.scenario) {
+    return h('section', { class: 'card' }, h('h2', null, 'No scenario'), h('p', { class: 'muted' }, 'You are running from your own plan. Put prompts in front of the room with Add inject on the Run tab.'));
+  }
+  const sc = S.scenario.data;
+  return h('section', { class: 'card' },
+    h('h2', null, 'Scenario'),
+    h('p', { class: 'strong' }, sc.title),
+    h('div', { class: 'chips' }, chip(sc.kind === 'technical' ? 'Technical' : 'Tabletop', sc.kind), chip(sc.duration + ' min'), chip(sc.injects.length + ' injects'), S.scenario.custom ? chip('Custom pack') : null),
+    paras(sc.summary),
+    sc.assumptions.length ? [h('div', { class: 'lbl' }, 'Ground rules'), h('ul', null, sc.assumptions.map((a) => h('li', null, a)))] : null,
+    sc.roles.length ? [h('div', { class: 'lbl' }, 'Roles in the scenario'), h('div', { class: 'chips' }, sc.roles.map((r) => chip(r.name, 'role')))] : null,
+    sc.disclaimer ? h('p', { class: 'muted small' }, sc.disclaimer) : null);
+}
+
+async function startNow() {
+  S.objectives = S.objectives.filter((o) => o.text.trim() || o.criterion.trim());
+  if (S.objectives.some((o) => !o.text.trim() || !o.criterion.trim())) {
+    toast('Each objective needs a statement and a success criterion.', 'error');
+    rerender();
+    return;
+  }
+  if (!S.participants.length) {
+    const ok = await confirmDialog('No participants listed', 'Start without a participant list? You can add people later in Setup.', 'Start');
+    if (!ok) return;
+  }
+  if (act(() => D.startExercise(S, now()))) go('run');
+}
+
+function setupView() {
+  const dis = locked();
+  const m = S.meta;
+  const started = S.clock.state !== 'idle';
+  const main = h('div', { class: 'stack' },
+    h('section', { class: 'card' }, h('h2', null, 'Exercise'),
+      h('div', { class: 'grid2' },
+        field('Name', input(m, 'name', { max: 200, disabled: dis, label: 'Exercise name', after: renderHeader })),
+        field('Type', select(D.EXERCISE_TYPES.map((t) => [t.id, t.label]), m.type, (v) => { m.type = v; touch(); }, { disabled: dis })),
+        field('Date', input(m, 'date', { type: 'date', max: 10, disabled: dis })),
+        field('Location', input(m, 'location', { max: 100, disabled: dis })),
+        field('Facilitator', input(m, 'facilitator', { max: 100, disabled: dis })),
+        field('Scribe', input(m, 'scribe', { max: 100, disabled: dis })),
+        field('Executive sponsor', input(m, 'sponsor', { max: 100, disabled: dis })))),
+    h('section', { class: 'card' }, h('h2', null, 'Scope and limitations'),
+      h('div', { class: 'grid2' },
+        field('Scope', area(m, 'scope', { rows: 4, disabled: dis, label: 'Scope' }), 'What the exercise covers.'),
+        field('Limitations', area(m, 'limitations', { rows: 4, disabled: dis, label: 'Limitations' }), 'What it does not test, and any simplifications.'))),
+    plansCard(dis),
+    h('section', { class: 'card' }, h('h2', null, 'Recovery targets'),
+      h('div', { class: 'grid2' },
+        field('Target recovery time (minutes)', input(m, 'rtoTarget', { max: 20, disabled: dis, inputmode: 'numeric', label: 'Target recovery time in minutes' })),
+        field('Target recovery point (minutes)', input(m, 'rpoTarget', { max: 20, disabled: dis, inputmode: 'numeric', label: 'Target recovery point in minutes' })))),
+    participantsCard(dis),
+    objectivesCard(dis));
+
+  const side = h('div', { class: 'stack side' },
+    h('section', { class: 'card start' },
+      started
+        ? [h('h2', null, 'Started'), h('p', { class: 'muted' }, 'This exercise started ' + D.fmtUtc(S.clock.startedAt) + '.'), btn('Go to the exercise', { kind: 'primary', onclick: () => go(S.clock.state === 'ended' ? 'debrief' : 'run') })]
+        : [h('h2', null, 'Ready?'), btn('Start exercise', { kind: 'primary big', icon: 'play', disabled: dis || !m.name.trim(), onclick: startNow }), h('p', { class: 'muted small' }, 'The clock starts and the objectives lock.')]),
+    scenarioCardSide());
+  return h('div', { class: 'setup' }, main, side);
+}
+
+let focusId = '';
+let adhocOpen = false;
+const adhocDraft = { title: '', from: '', body: '', expect: '' };
+const composerTags = new Set();
+let composerNoLink = false;
+let logFilter = 'all';
+let logAll = false;
+let composerBy = '';
+let amending = 0;
+let amendDraft = '';
+let roomOn = false;
+let roomWin = null;
+let roomShow = '';
+let roomBlank = false;
+
+const liveEdit = () => S.clock.state !== 'idle' && !S.seal;
+const running = () => S.clock.state === 'running' && !S.seal;
+
+function currentFocusId() {
+  const list = D.injectList(S);
+  if (focusId && list.some((x) => x.id === focusId)) return focusId;
+  const released = list.filter((x) => x.state.status === 'released').sort((a, b) => String(b.state.releasedAt).localeCompare(String(a.state.releasedAt)));
+  if (released.length) return released[0].id;
+  const pending = list.find((x) => x.state.status === 'pending');
+  return pending ? pending.id : '';
+}
+
+function dueIds() {
+  if (!S || S.clock.state !== 'running') return [];
+  const e = elapsed();
+  return D.injectList(S).filter((x) => !x.adhoc && x.state.status === 'pending' && x.at * 60000 <= e).map((x) => x.id);
+}
+
+function releaseOne(id) {
+  if (act(() => D.releaseInject(S, id, now()))) {
+    focusId = id;
+    roomShow = id;
+    roomBlank = false;
+    refreshRun();
+    refreshRoom();
+  }
+}
+
+function releaseNext() {
+  const next = D.injectList(S).find((x) => x.state.status === 'pending');
+  if (next) releaseOne(next.id);
+  else toast('Every inject has been released or skipped.');
+}
+
+function skipOne(id) { if (act(() => D.skipInject(S, id, now()))) refreshRun(); }
+function pauseNow() { if (act(() => D.pauseExercise(S, now()))) { refreshRun(); refreshRoom(); } }
+function resumeNow() { if (act(() => D.resumeExercise(S, now()))) { refreshRun(); refreshRoom(); } }
+
+async function endNow() {
+  const ok = await confirmDialog('End the exercise?', 'The clock stops. You can still add findings and actions in the debrief.', 'End exercise', 'danger');
+  if (ok && act(() => D.endExercise(S, now()))) { refreshRoom(); go('debrief'); }
+}
+
+function runBar() {
+  const st = S.clock.state;
+  const live = st === 'running' || st === 'paused';
+  return h('div', { class: 'runbar', id: 'runbar' },
+    h('span', { class: 'chip state ' + statusOf(S) }, statusText(statusOf(S))),
+    h('span', { class: 'big-clock mono', 'data-clock': '' }, D.fmtElapsed(elapsed())),
+    !S.seal && st === 'running' ? btn('Pause', { icon: 'pause', onclick: pauseNow, title: 'Pause (Space)', kbd: 'Space' }) : null,
+    !S.seal && st === 'paused' ? btn('Resume', { kind: 'primary', icon: 'play', onclick: resumeNow, title: 'Resume (Space)', kbd: 'Space' }) : null,
+    !S.seal && live ? btn('End exercise', { kind: 'danger', icon: 'stop', onclick: endNow }) : btn('Debrief', { kind: 'primary', onclick: () => go('debrief') }),
+    h('span', { class: 'spacer' }),
+    btn('Room view', { icon: 'screen', onclick: openRoom, title: 'Full screen display for the room (R)', kbd: 'R' }),
+    btn('Second screen', { icon: 'screen', kind: 'ghost', onclick: openRoomWindow, title: 'Open the display in its own window' }));
+}
+
+function statusIcon(st, due) {
+  if (st === 'released') return icon('check', 16);
+  if (st === 'skipped') return icon('x', 16);
+  return icon(due ? 'clock' : 'circle', 16);
+}
+
+function injectItem(inj, due, focus) {
+  const st = inj.state.status;
+  return h('li', null, h('button', {
+    type: 'button', class: 'inj ' + st + (due ? ' due' : '') + (inj.id === focus ? ' focus' : ''), 'aria-current': inj.id === focus ? 'true' : null,
+    onclick: () => { focusId = inj.id; refreshRun(); }
+  },
+  h('span', { class: 'inj-state' }, statusIcon(st, due)),
+  h('span', { class: 'inj-main' }, h('span', { class: 'inj-title' }, inj.title), h('span', { class: 'inj-sub' }, [inj.clock, inj.phase].filter(Boolean).join(' / '))),
+  h('span', { class: 'inj-when mono' }, st === 'released' ? D.fmtElapsed(inj.state.ms) : st === 'skipped' ? 'skipped' : inj.adhoc ? '' : 'T+' + inj.at + 'm')));
+}
+
+function adhocForm() {
+  const f = adhocDraft;
+  return h('div', { class: 'adhoc' },
+    field('Title', input(f, 'title', { max: 200, label: 'Inject title' })),
+    field('From', input(f, 'from', { max: 100, label: 'Inject from' })),
+    field('What the room is told', area(f, 'body', { rows: 3, max: 4000 })),
+    field('Expected actions', area(f, 'expect', { rows: 3, max: 2000, placeholder: 'One per line' })),
+    h('div', { class: 'rowline end' },
+      btn('Cancel', { kind: 'ghost', onclick: () => { adhocOpen = false; refreshRun(); } }),
+      btn('Release now', { kind: 'primary', icon: 'play', disabled: !running(), onclick: releaseAdhoc })));
+}
+
+function releaseAdhoc() {
+  const f = adhocDraft;
+  const inj = act(() => D.addAdhocInject(S, { title: f.title, from: f.from, body: f.body, expect: f.expect.split('\n') }, now()));
+  if (inj && inj.id) {
+    Object.assign(adhocDraft, { title: '', from: '', body: '', expect: '' });
+    adhocOpen = false;
+    focusId = inj.id;
+    roomShow = inj.id;
+    roomBlank = false;
+    refreshRun();
+    refreshRoom();
+  }
+}
+
+function fillLeft(el) {
+  const list = D.injectList(S);
+  const due = new Set(dueIds());
+  const focus = currentFocusId();
+  const next = list.find((x) => x.state.status === 'pending');
+  put(el,
+    h('div', { class: 'col-head' }, h('h2', null, 'Injects'), h('span', { class: 'muted small' }, list.filter((x) => x.state.status === 'released').length + ' of ' + list.length + ' released')),
+    h('div', { class: 'col-actions' },
+      btn('Release next', { kind: 'primary', icon: 'play', disabled: !running() || !next, onclick: releaseNext, title: 'Release the next inject (N)', kbd: 'N' }),
+      btn('Add inject', { icon: 'plus', disabled: !running(), title: 'Put your own prompt in front of the room', onclick: () => { adhocOpen = !adhocOpen; refreshRun(); } })),
+    adhocOpen ? adhocForm() : null,
+    list.length ? h('ol', { class: 'injects' }, list.map((x) => injectItem(x, due.has(x.id), focus))) : h('p', { class: 'muted pad' }, 'No injects. Use Add inject to put a prompt in front of the room.'));
+}
+
+function seg(inj, i, x, enabled) {
+  return h('div', { class: 'seg', role: 'group', 'aria-label': 'Result for ' + x.text },
+    [['done', 'Done'], ['partial', 'Partial'], ['missed', 'Missed']].map(([v, l]) => h('button', {
+      type: 'button', class: 'seg-b ' + v, 'aria-pressed': x.status === v ? 'true' : 'false', disabled: !enabled,
+      onclick: () => { if (act(() => D.markExpect(S, inj.id, i, x.status === v ? 'pending' : v, now()))) refreshRun(); }
+    }, l)));
+}
+
+function stateChip(inj) {
+  const st = inj.state.status;
+  if (st === 'released') return chip('Released ' + D.fmtElapsed(inj.state.ms), 'state running');
+  if (st === 'skipped') return chip('Skipped', 'state setup');
+  return chip('Not released', 'state setup');
+}
+
+function fillCenter(el) {
+  const inj = D.injectList(S).find((x) => x.id === currentFocusId());
+  if (!inj) {
+    put(el, h('div', { class: 'card empty' }, h('h2', null, 'No inject yet'),
+      h('p', { class: 'muted' }, 'This exercise has no scenario. Use Add inject to put a prompt in front of the room, and log what the room decides.')));
+    return;
+  }
+  const st = inj.state.status;
+  const nodes = [h('article', { class: 'card spot' },
+    h('div', { class: 'chips' }, inj.phase ? chip(inj.phase) : null, inj.clock ? chip(inj.clock, 'clock') : null, stateChip(inj)),
+    h('h2', { class: 'inj-h' }, inj.title),
+    inj.from ? h('p', { class: 'muted' }, 'From ' + inj.from) : null,
+    h('div', { class: 'body' }, paras(inj.body)),
+    inj.roles.length ? h('div', { class: 'chips' }, h('span', { class: 'lbl' }, 'Responders'), inj.roles.map((r) => chip(roleName(r), 'role'))) : null,
+    h('div', { class: 'rowline' },
+      st === 'pending' ? btn('Release', { kind: 'primary', icon: 'play', disabled: !running(), onclick: () => releaseOne(inj.id) }) : null,
+      st === 'pending' ? btn('Skip', { icon: 'skip', disabled: !liveEdit(), onclick: () => skipOne(inj.id) }) : null,
+      st === 'released' ? btn('Show on room screen', { icon: 'screen', onclick: () => { roomShow = inj.id; roomBlank = false; refreshRoom(); if (!roomOn && !(roomWin && !roomWin.closed)) openRoom(); } }) : null))];
+
+  if (inj.questions.length || inj.notes || inj.tags.length) {
+    nodes.push(h('article', { class: 'card fac' },
+      h('div', { class: 'lbl' }, 'Facilitator only'),
+      inj.questions.length ? [h('h3', null, 'Ask the room'), h('ul', null, inj.questions.map((q) => h('li', null, q)))] : null,
+      inj.notes ? [h('h3', null, 'Notes'), h('p', null, inj.notes)] : null,
+      inj.tags.length ? h('div', { class: 'chips' }, inj.tags.map((t) => chip(t, 'tag'))) : null));
+  }
+  if (inj.expect.length) {
+    const enabled = st === 'released' && liveEdit();
+    nodes.push(h('article', { class: 'card exp' },
+      h('div', { class: 'card-head' }, h('h2', null, 'Expected actions'), h('span', { class: 'muted small' }, enabled ? 'Mark what you see' : st === 'pending' ? 'Release the inject to assess it' : '')),
+      h('ul', { class: 'explist' }, inj.state.expect.map((x, i) => h('li', null,
+        h('span', { class: 'ex-t' }, x.text),
+        x.status !== 'pending' ? h('span', { class: 'muted small mono' }, D.fmtElapsed(x.ms)) : null,
+        seg(inj, i, x, enabled))))));
+  }
+  put(el, nodes);
+}
+
+function linkedInject() {
+  if (composerNoLink) return '';
+  const inj = D.injectList(S).find((x) => x.id === currentFocusId());
+  return inj && inj.state.status === 'released' ? inj.id : '';
+}
+
+function fillComposerMeta(root) {
+  const link = root.querySelector('#composer-link');
+  const id = linkedInject();
+  put(link, id
+    ? h('button', { type: 'button', class: 'chip link', title: 'Unlink from this inject', onclick: () => { composerNoLink = true; refreshRun(); } }, 'Re: ' + injectTitle(id), icon('x', 12))
+    : composerNoLink && currentFocusId()
+      ? h('button', { type: 'button', class: 'chip link off', onclick: () => { composerNoLink = false; refreshRun(); } }, 'Link to current inject')
+      : null);
+  const on = liveEdit();
+  for (const el of root.querySelectorAll('textarea, select, .tagb, #btn-note, #btn-decision')) el.disabled = !on;
+}
+
+function submitLog(kind) {
+  const ta = document.getElementById('composer-text');
+  const by = document.getElementById('composer-by').value;
+  if (act(() => D.logEntry(S, kind, { text: ta.value, by, tags: Array.from(composerTags), inject: linkedInject() }, now()))) {
+    ta.value = '';
+    composerTags.clear();
+    document.querySelectorAll('#composer .tagb').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    refreshRun();
+    ta.focus();
+  }
+}
+
+function composerView() {
+  const ta = h('textarea', { id: 'composer-text', rows: 3, maxlength: 2000, placeholder: 'What was decided or noted?', 'aria-label': 'Log entry' });
+  ta.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); submitLog('decision'); }
+  });
+  const by = h('select', { id: 'composer-by', 'aria-label': 'Said by' }, h('option', { value: '' }, 'Said by'), roleNames().map((r) => h('option', { value: r }, r)));
+  by.value = composerBy;
+  if (by.value !== composerBy) by.value = '';
+  by.addEventListener('change', () => { composerBy = by.value; });
+  const tags = h('div', { class: 'tagrow', role: 'group', 'aria-label': 'Decision type' }, D.DECISION_TAGS.map((t) => h('button', {
+    type: 'button', class: 'tagb', 'aria-pressed': composerTags.has(t.id) ? 'true' : 'false',
+    onclick: (e) => {
+      if (composerTags.has(t.id)) composerTags.delete(t.id); else composerTags.add(t.id);
+      e.currentTarget.setAttribute('aria-pressed', composerTags.has(t.id) ? 'true' : 'false');
+    }
+  }, t.label)));
+  return h('div', { class: 'card composer', id: 'composer' },
+    h('div', { class: 'card-head' }, h('h2', null, 'Log'), h('div', { id: 'composer-link' })),
+    ta, h('div', { class: 'rowline' }, by), tags,
+    h('div', { class: 'rowline end' },
+      btn('Log note', { id: 'btn-note', onclick: () => submitLog('note') }),
+      btn('Log decision', { id: 'btn-decision', kind: 'primary', onclick: () => submitLog('decision'), title: 'Ctrl+Enter' })));
+}
+
+const KIND_LABEL = { clock: 'Clock', inject: 'Inject', decision: 'Decision', note: 'Note', expect: 'Assessment', amend: 'Correction' };
+
+function logText(en) {
+  if (en.kind === 'amend') return 'Corrects #' + en.ref + ': ' + en.text;
+  if (en.kind === 'expect') return D.expectLabel(en.status) + ': ' + en.text;
+  if (en.kind === 'inject') return (en.status === 'skipped' ? 'Skipped: ' : '') + en.text + (en.clock ? ' (' + en.clock + ')' : '');
+  return en.text || '';
+}
+
+function amendForm(en) {
+  const ta = h('textarea', { rows: 2, maxlength: 2000, 'aria-label': 'Correction' });
+  ta.value = amendDraft;
+  ta.addEventListener('input', () => { amendDraft = ta.value; });
+  return h('div', { class: 'amend' }, ta, h('div', { class: 'rowline end' },
+    btn('Cancel', { kind: 'ghost sm', onclick: () => { amending = 0; refreshRun(); } }),
+    btn('Save correction', { kind: 'primary sm', onclick: () => { if (act(() => D.amendEntry(S, en.n, amendDraft, now()))) { amending = 0; amendDraft = ''; refreshRun(); } } })));
+}
+
+function logItem(en) {
+  const amendedBy = S.log.find((x) => x.kind === 'amend' && x.ref === en.n);
+  const canAmend = (en.kind === 'decision' || en.kind === 'note') && liveEdit();
+  return h('li', { class: 'log-i ' + en.kind },
+    h('span', { class: 'log-t mono' }, D.fmtElapsed(en.ms), h('span', { class: 'log-n' }, '#' + en.n)),
+    h('div', { class: 'log-b' },
+      h('div', { class: 'log-h' },
+        h('span', { class: 'kind' }, KIND_LABEL[en.kind] || en.kind),
+        en.by ? h('span', { class: 'muted' }, en.by) : null,
+        (en.tags || []).map((t) => chip(D.tagLabel(t), 'tag')),
+        en.inject ? h('span', { class: 'muted small' }, 're ' + injectTitle(en.inject)) : null),
+      h('p', { class: 'log-x' }, logText(en)),
+      amendedBy ? h('p', { class: 'muted small' }, 'Corrected in #' + amendedBy.n) : null,
+      canAmend ? (amending === en.n ? amendForm(en) : btn('Correct', { kind: 'ghost sm', onclick: () => { amending = en.n; amendDraft = ''; refreshRun(); } })) : null));
+}
+
+function fillLog(el) {
+  const match = (en) => logFilter === 'all' || (logFilter === 'decisions' && (en.kind === 'decision' || en.kind === 'amend')) || (logFilter === 'notes' && en.kind === 'note');
+  const entries = S.log.filter(match).reverse();
+  const shown = logAll ? entries : entries.slice(0, 150);
+  const filters = [['all', 'All'], ['decisions', 'Decisions'], ['notes', 'Notes']].map(([v, l]) => h('button', {
+    type: 'button', class: 'chip filt' + (logFilter === v ? ' on' : ''), 'aria-pressed': logFilter === v ? 'true' : 'false', onclick: () => { logFilter = v; refreshRun(); }
+  }, l));
+  put(el,
+    h('div', { class: 'col-head' }, h('h2', null, 'Timeline'), h('div', { class: 'chips' }, filters)),
+    entries.length ? h('ol', { class: 'log' }, shown.map(logItem)) : h('p', { class: 'muted pad' }, 'Nothing logged yet.'),
+    entries.length > shown.length ? btn('Show all ' + entries.length + ' entries', { kind: 'ghost', onclick: () => { logAll = true; refreshRun(); } }) : null);
+}
+
+function refreshRun() {
+  if (view !== 'run' || !S) return;
+  const bar = document.getElementById('runbar');
+  if (bar) bar.replaceWith(runBar());
+  const l = document.getElementById('run-left');
+  if (l) fillLeft(l);
+  const c = document.getElementById('run-center');
+  if (c) fillCenter(c);
+  const g = document.getElementById('run-log');
+  if (g) fillLog(g);
+  const k = document.getElementById('composer');
+  if (k) fillComposerMeta(k);
+}
+
+function runView() {
+  if (S.clock.state === 'idle') {
+    return h('div', { class: 'card empty' }, h('h2', null, 'Not started'), h('p', { class: 'muted' }, 'Start the exercise on the Setup tab.'), btn('Go to Setup', { onclick: () => go('setup') }));
+  }
+  const left = h('section', { class: 'col', id: 'run-left', 'aria-label': 'Injects' });
+  const center = h('section', { class: 'col', id: 'run-center', 'aria-label': 'Current inject' });
+  const log = h('div', { id: 'run-log' });
+  const composer = composerView();
+  const right = h('section', { class: 'col', id: 'run-right', 'aria-label': 'Log' }, composer, log);
+  fillLeft(left);
+  fillCenter(center);
+  fillLog(log);
+  fillComposerMeta(composer);
+  return h('div', { class: 'runwrap' }, runBar(), h('div', { class: 'run' }, left, center, right));
+}
+
+function renderRoom(root) {
+  const list = D.injectList(S).filter((x) => x.state.status === 'released');
+  const latest = list.slice().sort((a, b) => String(b.state.releasedAt).localeCompare(String(a.state.releasedAt)))[0] || null;
+  const cur = roomBlank ? null : (list.find((x) => x.id === roomShow) || latest);
+  const st = S.clock.state;
+  const stateText = S.seal ? 'Sealed' : st === 'running' ? 'Running' : st === 'paused' ? 'Paused' : st === 'ended' ? 'Ended' : 'Not started';
+  put(root,
+    h('header', { class: 'room-top' },
+      h('span', { class: 'room-name' }, h('span', { class: 'room-ex' }, 'Exercise'), S.meta.name),
+      h('span', { class: 'room-clock mono', 'data-clock': '' }, D.fmtElapsed(elapsed())),
+      h('span', { class: 'room-state' }, stateText)),
+    cur
+      ? h('div', { class: 'room-main' },
+        h('div', { class: 'room-meta' }, [cur.clock, cur.phase].filter(Boolean).join('   ')),
+        h('h1', null, cur.title),
+        cur.from ? h('p', { class: 'room-from' }, 'From ' + cur.from) : null,
+        h('div', { class: 'room-body' }, paras(cur.body)))
+      : h('div', { class: 'room-main idle' }, h('h1', null, roomBlank ? 'Discussion' : st === 'idle' ? 'Waiting to start' : 'Nothing on screen yet')),
+    list.length > 1 ? h('footer', { class: 'room-foot' }, list.filter((x) => x !== cur).slice(-4).map((x) => h('span', { class: 'room-prev' }, x.title))) : null);
+}
+
+function refreshRoom() {
+  const body = document.getElementById('room-body');
+  if (roomOn && body && S) renderRoom(body);
+  if (roomWin && !roomWin.closed && S) {
+    const r = roomWin.document.getElementById('room-root');
+    if (r) renderRoom(r);
+  }
+}
+
+function openRoom() {
+  if (roomOn || !S) return;
+  roomOn = true;
+  roomBlank = false;
+  const body = h('div', { id: 'room-body', class: 'room-inner' });
+  const root = h('div', { class: 'room', id: 'room-overlay', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Room display' },
+    body, btn('Close', { id: 'room-close', kind: 'room-close', icon: 'x', onclick: closeRoom }));
+  document.body.append(root);
+  renderRoom(body);
+  document.getElementById('room-close').focus();
+  if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
+}
+
+function closeRoom() {
+  roomOn = false;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  const r = document.getElementById('room-overlay');
+  if (r) r.remove();
+}
+
+function openRoomWindow() {
+  if (!S) return;
+  const w = window.open('', 'naughtadrill-room', 'popup,width=1280,height=720');
+  if (!w) { toast('The browser blocked the second window. Use Room view instead.', 'error'); return; }
+  roomBlank = false;
+  const css = document.getElementById('app-css').textContent;
+  w.document.open();
+  w.document.write('<!doctype html><html lang="en" data-theme="' + theme + '"><head><meta charset="utf-8"><title>NaughtaDrill room display</title><style>' + css + '</style></head><body class="room-win"><div id="room-root" class="room"></div></body></html>');
+  w.document.close();
+  roomWin = w;
+  renderRoom(w.document.getElementById('room-root'));
+}
+
+const findingDraft = { kind: 'gap', category: 'process', text: '', rootCause: '', inject: '' };
+const actionDraft = { text: '', owner: '', due: '', priority: 'medium', finding: '' };
+
+function ratingSeg(get, set, dis, label, after) {
+  return h('div', { class: 'seg', role: 'group', 'aria-label': label },
+    [['met', 'Met'], ['partial', 'Partly'], ['not_met', 'Not met']].map(([v, l]) => h('button', {
+      type: 'button', class: 'seg-b r-' + v, 'data-v': v, 'aria-pressed': get() === v ? 'true' : 'false', disabled: dis,
+      onclick: (e) => {
+        set(get() === v ? '' : v);
+        touch();
+        for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', b.dataset.v === get() ? 'true' : 'false');
+        if (after) after();
+      }
+    }, l)));
+}
+
+function suggestOutcome() {
+  const r = S.objectives.map((o) => o.rating).filter(Boolean);
+  if (!S.objectives.length || r.length < S.objectives.length) return '';
+  if (r.every((x) => x === 'met')) return 'met';
+  if (r.every((x) => x === 'not_met')) return 'not_met';
+  return 'partial';
+}
+
+function refreshSuggest() {
+  const el = document.getElementById('suggest');
+  if (!el) return;
+  const s = suggestOutcome();
+  put(el, s && s !== S.result.outcome && !locked()
+    ? h('span', { class: 'muted small' }, 'Suggested from the ratings: ' + D.ratingLabel(s) + '. ', btn('Use it', { kind: 'ghost sm', onclick: () => { S.result.outcome = s; touch(); rerender(); } }))
+    : null);
+}
+
+function objectivesRatings(dis) {
+  return h('section', { class: 'card' }, h('h2', null, 'Objectives'),
+    S.objectives.length
+      ? S.objectives.map((o) => h('div', { class: 'obj-rate' },
+        h('div', { class: 'grow' }, h('strong', null, o.text), h('p', { class: 'muted small' }, 'Success criterion: ' + o.criterion)),
+        ratingSeg(() => o.rating, (v) => { o.rating = v; }, dis, 'Rating for ' + o.text, refreshSuggest),
+        h('div', { class: 'grid2 tight' },
+          input(o, 'measured', { max: 200, placeholder: 'Measured or observed', disabled: dis, label: 'Measured for ' + o.text }),
+          input(o, 'comment', { max: 400, placeholder: 'Comment', disabled: dis, label: 'Comment for ' + o.text }))))
+      : h('p', { class: 'muted' }, 'No objectives were set for this exercise.'));
+}
+
+function recoveryCard(dis) {
+  const m = S.meta;
+  return h('section', { class: 'card' }, h('h2', null, 'Recovery results'),
+    h('div', { class: 'grid2' },
+      field('Recovery time measured (minutes)', input(m, 'rtoMeasured', { max: 20, disabled: dis, inputmode: 'numeric', label: 'Measured recovery time' }), m.rtoTarget ? 'Target ' + m.rtoTarget + ' minutes' : 'No target set in Setup'),
+      field('Data loss window measured (minutes)', input(m, 'rpoMeasured', { max: 20, disabled: dis, inputmode: 'numeric', label: 'Measured recovery point' }), m.rpoTarget ? 'Target ' + m.rpoTarget + ' minutes' : 'No target set in Setup')));
+}
+
+function findingsCard(dis) {
+  const d = findingDraft;
+  const injects = [['', 'No inject']].concat(D.injectList(S).map((x) => [x.id, x.title]));
+  const add = () => { if (act(() => D.addFinding(S, d))) { d.text = ''; d.rootCause = ''; rerender('#finding-text'); } };
+  const list = S.findings.length
+    ? h('div', { class: 'tblwrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Id', 'Kind', 'Category', 'Finding', ''].map((t) => h('th', null, t)))),
+      h('tbody', null, S.findings.map((f) => h('tr', null,
+        h('td', null, f.id),
+        h('td', null, chip(f.kind === 'gap' ? 'Gap' : 'Strength', f.kind === 'gap' ? 'gap' : 'strength')),
+        h('td', null, D.categoryLabel(f.category)),
+        h('td', null, f.text, f.rootCause ? h('div', { class: 'muted small' }, 'Root cause: ' + f.rootCause) : null, f.inject ? h('div', { class: 'muted small' }, 'Inject: ' + injectTitle(f.inject)) : null),
+        h('td', { class: 'right' }, btn('', { icon: 'trash', label: 'Remove finding ' + f.id, kind: 'ghost', disabled: dis, onclick: () => { D.removeItem(S, 'findings', f.id); touch(); rerender(); } })))))))
+    : h('p', { class: 'muted' }, 'No findings yet.');
+  return h('section', { class: 'card', id: 'findings' }, h('h2', null, 'Findings'), list,
+    h('div', { class: 'addform' },
+      h('div', { class: 'grid3' },
+        field('Kind', select([['gap', 'Gap'], ['strength', 'Strength']], d.kind, (v) => { d.kind = v; }, { disabled: dis })),
+        field('Category', select(D.CATEGORIES.map((c) => [c.id, c.label]), d.category, (v) => { d.category = v; }, { disabled: dis })),
+        field('Inject', select(injects, d.inject, (v) => { d.inject = v; }, { disabled: dis }))),
+      field('Finding', (() => { const el = area(d, 'text', { rows: 2, max: 4000, disabled: dis }); el.id = 'finding-text'; return el; })()),
+      field('Root cause', input(d, 'rootCause', { max: 400, disabled: dis, label: 'Root cause' })),
+      h('div', { class: 'rowline end' }, btn('Add finding', { icon: 'plus', kind: 'primary', disabled: dis, onclick: add }))));
+}
+
+function actionsCard(dis) {
+  const d = actionDraft;
+  const findings = [['', 'No finding']].concat(S.findings.map((f) => [f.id, f.id + ': ' + f.text.slice(0, 50)]));
+  const add = () => { if (act(() => D.addAction(S, d))) { d.text = ''; d.owner = ''; d.due = ''; rerender('#action-text'); } };
+  const list = S.actions.length
+    ? h('div', { class: 'tblwrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Id', 'Action', 'Owner', 'Due', 'Priority', ''].map((t) => h('th', null, t)))),
+      h('tbody', null, S.actions.map((a) => h('tr', null,
+        h('td', null, a.id), h('td', null, a.text, a.finding ? h('div', { class: 'muted small' }, 'For finding ' + a.finding) : null),
+        h('td', null, a.owner), h('td', { class: 'nowrap' }, a.due), h('td', null, chip(D.priorityLabel(a.priority), 'prio ' + a.priority)),
+        h('td', { class: 'right' }, btn('', { icon: 'trash', label: 'Remove action ' + a.id, kind: 'ghost', disabled: dis, onclick: () => { D.removeItem(S, 'actions', a.id); touch(); rerender(); } })))))))
+    : h('p', { class: 'muted' }, 'No actions yet.');
+  return h('section', { class: 'card', id: 'actions' }, h('h2', null, 'Actions'), list,
+    h('div', { class: 'addform' },
+      field('Action', (() => { const el = area(d, 'text', { rows: 2, max: 4000, disabled: dis }); el.id = 'action-text'; return el; })()),
+      h('div', { class: 'grid4' },
+        field('Owner', input(d, 'owner', { max: 100, disabled: dis, label: 'Action owner' })),
+        field('Due', input(d, 'due', { type: 'date', max: 10, disabled: dis, label: 'Due date' })),
+        field('Priority', select([['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], d.priority, (v) => { d.priority = v; }, { disabled: dis })),
+        field('Finding', select(findings, d.finding, (v) => { d.finding = v; }, { disabled: dis }))),
+      h('div', { class: 'rowline end' }, btn('Add action', { icon: 'plus', kind: 'primary', disabled: dis, onclick: add }))));
+}
+
+function resultCard(dis) {
+  const card = h('section', { class: 'card' }, h('h2', null, 'Result'),
+    h('div', { class: 'rowline' },
+      h('span', { class: 'lbl' }, 'Overall'),
+      ratingSeg(() => S.result.outcome, (v) => { S.result.outcome = v; }, dis, 'Overall result', refreshSuggest),
+      h('span', { id: 'suggest' })),
+    h('div', { class: 'grid2' },
+      field('Observations', area(S.result, 'observations', { rows: 5, max: 20000, disabled: dis, label: 'Observations' })),
+      field('Lessons learned', area(S.result, 'lessons', { rows: 5, max: 20000, disabled: dis, label: 'Lessons learned' }))));
+  queueMicrotask(refreshSuggest);
+  return card;
+}
+
+function signoffCard(dis) {
+  return h('section', { class: 'card' }, h('h2', null, 'Sign-off'),
+    S.signoff.map((x) => h('div', { class: 'grid2 tight' },
+      field(x.role, input(x, 'name', { max: 100, disabled: dis, label: x.role + ' name' })),
+      field('Date', input(x, 'date', { type: 'date', max: 10, disabled: dis, label: x.role + ' date' })))));
+}
+
+function summaryCard() {
+  const sm = D.summarize(S, now());
+  const e = sm.expectations;
+  const tiles = [
+    ['Elapsed', D.fmtElapsed(sm.elapsedMs)],
+    ['Injects released', sm.injectsReleased + ' of ' + sm.injectsTotal],
+    ['Decisions', String(sm.decisions)],
+    ['First decision', sm.firstDecisionMs == null ? 'None yet' : 'at ' + D.fmtElapsed(sm.firstDecisionMs)],
+    ['Expected actions', e.done + ' done, ' + e.partial + ' partial, ' + e.missed + ' missed'],
+    ['Not assessed', String(e.pending)]
+  ];
+  return h('section', { class: 'card', id: 'summary' }, h('h2', null, 'Summary'),
+    h('dl', { class: 'stats' }, tiles.map(([k, v]) => h('div', { class: 'stat' }, h('dt', null, k), h('dd', null, v)))));
+}
+
+function debriefView() {
+  const dis = locked();
+  return h('div', { class: 'debrief stack' },
+    summaryCard(),
+    objectivesRatings(dis), recoveryCard(dis), findingsCard(dis), actionsCard(dis), resultCard(dis), signoffCard(dis),
+    h('div', { class: 'rowline end' }, btn('Continue to the report', { kind: 'primary', onclick: () => go('report') })));
+}
+
+function readiness() {
+  return [
+    ['The exercise has ended', S.clock.state === 'ended' || !!S.seal],
+    ['Every objective is rated', S.objectives.every((o) => o.rating)],
+    ['An overall result is chosen', !!S.result.outcome],
+    ['At least one finding or action is recorded', S.findings.length + S.actions.length > 0],
+    ['Participants are listed', S.participants.length > 0],
+    ['The facilitator has signed off', !!(S.signoff[0] && S.signoff[0].name.trim())]
+  ];
+}
+
+function hashRow(label, value) {
+  return h('div', { class: 'hashrow' }, h('span', { class: 'lbl' }, label),
+    h('div', { class: 'hashval' }, h('code', null, value), btn('', { icon: 'copy', label: 'Copy ' + label, kind: 'ghost sm', onclick: () => copyText(value) })));
+}
+
+async function sealNow() {
+  const missing = readiness().filter((r) => !r[1]).map((r) => r[0]);
+  const names = h('input', { type: 'checkbox', id: 'seal-names' });
+  const body = h('div', { class: 'stack' },
+    h('p', null, 'Sealing records the log head and a hash of everything in this exercise, then makes it read-only. It cannot be undone.'),
+    missing.length ? h('div', null, h('p', { class: 'strong' }, 'Still open:'), h('ul', null, missing.map((m) => h('li', null, m)))) : null,
+    h('label', { class: 'check' }, names, h('span', null, 'Include participant names in the evidence record')));
+  const r = await openDialog('Seal this exercise?', body, [{ label: 'Cancel', value: null }, { label: 'Seal exercise', kind: 'primary', value: () => ({ names: names.checked }) }]);
+  if (!r) return;
+  if (act(() => D.sealSession(S, { includeNames: r.names }, now()))) rerender();
+}
+
+function exportFiles() {
+  const base = D.slug(S.meta.name) + '-' + S.meta.date;
+  return [
+    ['Bundle (.zip)', 'zip', true, () => download(base + '.zip', 'application/zip', D.buildBundle(S, now()))],
+    ['Report (.html)', 'file', true, () => download(base + '-aar.html', 'text/html', D.renderReportHtml(S, { verify: true }))],
+    ['Report (.md)', 'file', true, () => download(base + '-aar.md', 'text/markdown', D.renderReportMarkdown(S))],
+    ['Actions (.csv)', 'file', true, () => download(base + '-actions.csv', 'text/csv', D.actionsCsv(S))],
+    ['Register row (.csv)', 'file', true, () => download(base + '-register-row.csv', 'text/csv', D.registerRowCsv(S))],
+    ['Evidence (.json)', 'file', !!S.seal, () => download(base + '-evidence.json', 'application/json', D.evidenceFile(S))],
+    ['Exercise (.json)', 'file', true, () => download(base + '.session.json', 'application/json', JSON.stringify(S, null, 2) + '\n')]
+  ];
+}
+
+function printReport() {
+  const f = document.getElementById('report-frame');
+  try {
+    f.contentWindow.focus();
+    f.contentWindow.print();
+  } catch (e) {
+    toast('This browser would not print the preview. Download the report and print it from there.', 'error');
+  }
+}
+
+function sealCard() {
+  if (S.seal) {
+    return h('section', { class: 'card' }, h('h2', null, 'Sealed'),
+      h('p', { class: 'muted' }, 'Sealed ' + D.fmtUtc(S.seal.at) + '. This exercise can no longer be changed.'),
+      hashRow('Evidence record SHA-256', S.seal.recordHash),
+      hashRow('Log head', D.chainHead(S)),
+      h('p', { class: 'muted small' }, 'Copy these into a ticket or your GRC tool. A hash that only lives in this file shows nothing if both are rewritten.'));
+  }
+  const ended = S.clock.state === 'ended';
+  return h('section', { class: 'card' }, h('h2', null, 'Seal'),
+    h('ul', { class: 'ready' }, readiness().map(([t, ok]) => h('li', { class: ok ? 'ok' : 'todo' }, icon(ok ? 'check' : 'circle', 14), t))),
+    btn('Seal exercise', { kind: 'primary', icon: 'lock', disabled: !ended, onclick: sealNow }),
+    h('p', { class: 'muted small' }, ended ? 'The report below is a draft until you seal.' : 'End the exercise first.'));
+}
+
+function reportView() {
+  const frame = h('iframe', { class: 'report-frame', id: 'report-frame', title: 'After-action report preview', sandbox: 'allow-same-origin allow-modals', srcdoc: D.renderReportHtml(S, { verify: true }) });
+  const side = h('aside', { class: 'report-side stack' },
+    sealCard(),
+    h('section', { class: 'card' }, h('h2', null, 'Export'),
+      h('div', { class: 'exports' },
+        exportFiles().map(([label, ic, on, fn]) => btn(label, { icon: 'download', kind: ic === 'zip' ? 'primary' : '', disabled: !on, onclick: fn })),
+        btn('Print or save as PDF', { icon: 'print', onclick: printReport }))));
+  return h('div', { class: 'report' }, h('div', { class: 'report-main' }, frame), side);
+}
+
+function checksCard(title, checks) {
+  const ok = checks.every((c) => c.ok);
+  return h('section', { class: 'card' },
+    h('h2', { class: ok ? 'okh' : 'badh' }, icon(ok ? 'check' : 'x', 18), title),
+    h('ul', { class: 'checks' }, checks.map((c) => h('li', { class: 'ck ' + (c.ok ? 'ok' : 'bad') },
+      icon(c.ok ? 'check' : 'x', 16), h('div', null, h('strong', null, c.name), c.detail ? h('div', { class: 'muted small' }, c.detail) : null)))));
+}
+
+function recordedCheck(match) {
+  const el = document.getElementById('expect-hash');
+  const val = el ? el.value.trim() : '';
+  return val ? [Object.assign({ name: 'Matches the hash you recorded' }, match(val))] : [];
+}
+
+async function verifyFile(file, out) {
+  out.replaceChildren();
+  try {
+    const obj = JSON.parse(await readFile(file));
+    if (obj && obj.schema === D.SESSION_SCHEMA) {
+      const r = D.sanitizeSession(obj);
+      if (!r.ok) { out.append(checksCard('Could not read the exercise', [{ name: 'File', ok: false, detail: r.errors.slice(0, 6).join('; ') }])); return; }
+      const s = r.session;
+      const checks = D.verifySession(s).checks.concat(recordedCheck((val) => D.matchesRecorded(s, val)));
+      out.append(
+        h('section', { class: 'card' }, h('h2', null, s.meta.name || 'Untitled exercise'),
+          h('p', { class: 'muted' }, [D.typeLabel(s.meta.type), s.meta.date, s.seal ? 'sealed ' + D.fmtUtc(s.seal.at) : 'not sealed', s.scenario ? s.scenario.title : 'no scenario'].join(', ')),
+          loadIndex().some((x) => x.id === s.id) ? null : btn('Add to my exercises', { icon: 'plus', onclick: () => { persist(s); toast('Added to this device'); } })),
+        checksCard(checks.every((c) => c.ok) ? 'All checks passed' : 'Some checks failed', checks));
+    } else if (obj && isPlainEvidence(obj)) {
+      let again = '';
+      try { again = D.sha256Hex(D.canonical(obj.record)); } catch (e) { again = ''; }
+      const ok = again === obj.sha256;
+      const extra = recordedCheck((val) => (val.toLowerCase() === again && ok ? { ok: true, detail: 'Matches the evidence record hash' } : { ok: false, detail: 'Does not match the evidence record hash' }));
+      out.append(
+        checksCard(ok ? 'The evidence record matches its hash' : 'The evidence record does not match its hash',
+          [{ name: 'Record hash', ok, detail: ok ? again : 'file says ' + String(obj.sha256).slice(0, 16) + ', computed ' + again.slice(0, 16) }].concat(extra)),
+        h('p', { class: 'muted' }, 'This checks the record only. Verify the exercise file as well to check the log chain and the content hash.'));
+    } else {
+      out.append(checksCard('Not a NaughtaDrill file', [{ name: 'File', ok: false, detail: 'Expected an exercise file or an evidence file.' }]));
+    }
+  } catch (e) {
+    out.append(checksCard('Could not read the file', [{ name: 'File', ok: false, detail: e instanceof SyntaxError ? 'It is not valid JSON.' : e.message }]));
+  }
+}
+
+const isPlainEvidence = (o) => o.record && typeof o.record === 'object' && typeof o.sha256 === 'string';
+
+function verifyView() {
+  const out = h('div', { class: 'stack', id: 'verify-out' });
+  const pick = (file) => verifyFile(file, out);
+  const zone = h('section', { class: 'card drop' },
+    h('h2', null, 'Verify a file'),
+    h('p', { class: 'muted' }, 'Choose an exercise file or an evidence file. The check runs in this page and nothing is uploaded.'),
+    h('div', { class: 'hashin' }, field('Hash recorded elsewhere (optional)', h('input', { id: 'expect-hash', type: 'text', maxlength: 64, placeholder: '64 character SHA-256 from your ticket or GRC tool', 'aria-label': 'Hash recorded elsewhere', spellcheck: 'false' }))),
+    filePicker('Choose a file', '.json,application/json', pick, { kind: 'primary' }));
+  zone.addEventListener('dragover', (e) => e.preventDefault());
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const f = e.dataTransfer && e.dataTransfer.files[0];
+    if (f) pick(f);
+  });
+  return h('div', { class: 'verify stack' }, zone, out);
+}
+
+const $app = document.getElementById('app');
+let $header;
+let $tabs;
+let $main;
+let beat = 0;
+let lastDue = '';
+
+function initTheme() {
+  const saved = LS.get('naughtadrill.theme');
+  theme = saved === 'light' || saved === 'dark' ? saved : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  document.documentElement.dataset.theme = theme;
+}
+
+function toggleTheme() {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  LS.set('naughtadrill.theme', theme);
+  renderHeader();
+  if (roomWin && !roomWin.closed) roomWin.document.documentElement.dataset.theme = theme;
+}
+
+function defaultView(s) {
+  if (s.seal) return 'report';
+  return { idle: 'setup', running: 'run', paused: 'run', ended: 'debrief' }[s.clock.state] || 'setup';
+}
+
+function go(v) {
+  view = v;
+  render(true);
+}
+
+function toHome() {
+  saveNow();
+  S = null;
+  view = 'home';
+  render(true);
+}
+
+async function openSession(id) {
+  const raw = LS.get('naughtadrill.s.' + id);
+  if (!raw) { toast('That exercise is no longer on this device.', 'error'); return; }
+  let r;
+  try { r = D.sanitizeSession(JSON.parse(raw)); } catch (e) { r = { ok: false, errors: ['The saved copy is not valid JSON'] }; }
+  if (!r.ok) { await errorList('That saved exercise has problems', r.errors); return; }
+  S = r.session;
+  if (S.clock.state === 'running') {
+    const gap = now() - Date.parse(S.updatedAt);
+    if (gap > 120000) {
+      const count = await openDialog('This exercise was running',
+        h('p', null, 'It was last open about ' + Math.max(1, Math.round(gap / 60000)) + ' minutes ago. Count that time as exercise time?'),
+        [{ label: 'Pause at the last activity', value: false }, { label: 'Count it', value: true, kind: 'primary' }]);
+      act(() => D.recoverRunning(S, count === true, now()));
+    }
+  }
+  view = defaultView(S);
+  render(true);
+}
+
+function renderHeader() {
+  const inSession = S && view !== 'home' && view !== 'verify';
+  put($header,
+    h('button', { type: 'button', class: 'brand', onclick: toHome, 'aria-label': 'NaughtaDrill, all exercises' }, h('span', { class: 'logo' }, icon('clock', 20)), h('span', null, 'NaughtaDrill')),
+    inSession ? h('div', { class: 'ex' }, h('span', { class: 'ex-name' }, S.meta.name || 'Untitled exercise'), h('span', { class: 'chip state ' + statusOf(S) }, statusText(statusOf(S)))) : null,
+    h('span', { class: 'spacer' }),
+    inSession && S.clock.startedAt ? h('span', { class: 'clock mono', 'data-clock': '', 'aria-hidden': 'true' }, D.fmtElapsed(elapsed())) : null,
+    btn('Verify', { icon: 'shield', kind: 'ghost', label: 'Verify', onclick: () => go('verify') }),
+    btn('', { icon: theme === 'dark' ? 'sun' : 'moon', label: 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' theme', kind: 'ghost', onclick: toggleTheme }),
+    btn('', { icon: 'help', label: 'Keyboard shortcuts', kind: 'ghost', onclick: showHelp }));
+}
+
+function tabKey(e) {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const tabs = Array.from($tabs.querySelectorAll('[role=tab]:not([disabled])'));
+  const i = tabs.indexOf(e.currentTarget);
+  const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+  if (next) { e.preventDefault(); next.click(); }
+}
+
+function renderTabs() {
+  if (!S || view === 'home' || view === 'verify') { $tabs.hidden = true; $tabs.replaceChildren(); return; }
+  $tabs.hidden = false;
+  const started = S.clock.state !== 'idle';
+  $tabs.replaceChildren(...[['setup', 'Setup', true], ['run', 'Run', started], ['debrief', 'Debrief', started], ['report', 'Report', started]].map(([id, label, on]) => h('button', {
+    type: 'button', role: 'tab', class: 'tab' + (view === id ? ' on' : ''), 'aria-selected': view === id ? 'true' : 'false', tabindex: view === id ? '0' : '-1',
+    disabled: !on, onclick: () => go(id), onkeydown: tabKey
+  }, label)));
+}
+
+function render(top) {
+  const y = window.scrollY;
+  const active = document.activeElement;
+  const fromTab = !!(active && active.getAttribute && active.getAttribute('role') === 'tab');
+  document.title = (S && view !== 'home' && view !== 'verify' ? (S.meta.name || 'Untitled exercise') + ' - ' : '') + 'NaughtaDrill';
+  renderHeader();
+  renderTabs();
+  let node;
+  if (view === 'verify') node = verifyView();
+  else if (!S || view === 'home') node = homeView();
+  else node = { setup: setupView, run: runView, debrief: debriefView, report: reportView }[view]();
+  $main.replaceChildren(node);
+  window.scrollTo(0, top ? 0 : y);
+  lastDue = dueIds().join();
+  if (top) {
+    const tab = fromTab ? $tabs.querySelector('[aria-selected="true"]') : null;
+    if (tab) tab.focus();
+    else $main.focus({ preventScroll: true });
+  }
+}
+
+function rerender(focusSel) {
+  render(false);
+  if (focusSel) {
+    const el = document.querySelector(focusSel);
+    if (el) el.focus();
+  }
+}
+
+function showHelp() {
+  const rows = [['N', 'Release the next inject'], ['Space', 'Pause or resume the clock'], ['D', 'Write a decision'], ['R', 'Room view'], ['B', 'Blank the room view'], ['Ctrl+Enter', 'Log the decision you are typing'], ['?', 'This list']];
+  openDialog('Keyboard shortcuts', h('table', { class: 'tbl keys' }, h('tbody', null, rows.map(([k, t]) => h('tr', null, h('td', null, h('kbd', null, k)), h('td', null, t))))),
+    [{ label: 'Close', value: true, kind: 'primary' }]);
+}
+
+function typing(t) {
+  return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+}
+
+function onKey(e) {
+  if (e.key === 'Escape' && roomOn) { closeRoom(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || document.querySelector('dialog[open]')) return;
+  const k = e.key.toLowerCase();
+  if (e.key === '?') { e.preventDefault(); showHelp(); return; }
+  if (!S) return;
+  if (k === 'r' && S.clock.state !== 'idle') { e.preventDefault(); if (roomOn) closeRoom(); else openRoom(); return; }
+  if (k === 'b' && roomOn) { roomBlank = !roomBlank; refreshRoom(); return; }
+  if (view !== 'run') return;
+  if (k === 'n' && running()) { e.preventDefault(); releaseNext(); }
+  else if (k === 'd') { e.preventDefault(); const ta = document.getElementById('composer-text'); if (ta && !ta.disabled) ta.focus(); }
+  else if (e.key === ' ' && (e.target === document.body || e.target === $main) && !S.seal) {
+    e.preventDefault();
+    if (S.clock.state === 'running') pauseNow(); else if (S.clock.state === 'paused') resumeNow();
+  }
+}
+
+function tick() {
+  if (!S || !S.clock.startedAt) return;
+  const n = now();
+  const t = D.fmtElapsed(D.elapsedMs(S, n));
+  const docs = [document];
+  if (roomWin && !roomWin.closed) docs.push(roomWin.document);
+  for (const d of docs) for (const el of d.querySelectorAll('[data-clock]')) if (el.textContent !== t) el.textContent = t;
+  if (S.clock.state !== 'running' || S.seal) return;
+  if (++beat % 60 === 0) { S.updatedAt = new Date(n).toISOString(); persist(S); }
+  if (view === 'run') {
+    const due = dueIds().join();
+    const inLeft = document.activeElement && document.activeElement.closest && document.activeElement.closest('#run-left') && typing(document.activeElement);
+    if (due !== lastDue && !inLeft) { lastDue = due; refreshRun(); }
+  }
+}
+
+function init() {
+  initTheme();
+  $header = h('header', { class: 'top' });
+  $tabs = h('nav', { class: 'tabs', role: 'tablist', 'aria-label': 'Exercise sections' });
+  $main = h('main', { id: 'main', tabindex: '-1' });
+  $app.append($header, $tabs, $main, h('div', { id: 'toasts', 'aria-live': 'polite' }));
+  window.addEventListener('keydown', onKey);
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && roomOn) closeRoom(); });
+  window.addEventListener('beforeunload', saveNow);
+  const failed = (msg) => {
+    try { saveNow(); } catch (err) { /* the message below still matters */ }
+    toast('Something went wrong: ' + (msg || 'unknown error') + '. Your exercise was saved, but export a copy before you go on.', 'error');
+  };
+  window.addEventListener('error', (e) => failed(e.message));
+  window.addEventListener('unhandledrejection', (e) => failed(e.reason && e.reason.message));
+  window.addEventListener('storage', (e) => {
+    if (S && e.key === 'naughtadrill.s.' + S.id && e.newValue !== null) {
+      toast('This exercise was changed in another tab or window. Keep it open in one place, or one copy will overwrite the other.', 'error');
+    }
+  });
+  setInterval(tick, 500);
+  render(true);
+}
+
+init();
+
+})();
+</script>
+</body>
+</html>
