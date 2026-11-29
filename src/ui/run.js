@@ -56,12 +56,22 @@ async function endNow() {
   if (ok && act(() => D.endExercise(S, now()))) { refreshRoom(); go('debrief'); }
 }
 
+function pxBar() {
+  const list = D.injectList(S).filter((i) => !i.adhoc);
+  const done = list.filter((i) => i.state.status === 'released' || i.state.status === 'skipped').length;
+  const live = S.clock.state === 'running' || S.clock.state === 'paused';
+  const cells = list.map((i, n) => h('i', { class: n < done ? 'on' : n === done && live ? 'due' : '' }));
+  return h('div', { class: 'pxbar' }, h('div', { class: 'pxbar-cells', role: 'img', 'aria-label': done + ' of ' + list.length + ' injects' }, cells),
+    h('span', { class: 'pxbar-n mono' }, done + ' of ' + list.length + ' injects'));
+}
+
 function runBar() {
   const st = S.clock.state;
   const live = st === 'running' || st === 'paused';
   return h('div', { class: 'runbar', id: 'runbar' },
     h('span', { class: 'chip state ' + statusOf(S) }, statusText(statusOf(S))),
     h('span', { class: 'big-clock mono', 'data-clock': '' }, D.fmtElapsed(elapsed())),
+    S.scenario ? pxBar() : null,
     !S.seal && st === 'running' ? btn('Pause', { icon: 'pause', onclick: pauseNow, title: 'Pause (Space)', kbd: 'Space' }) : null,
     !S.seal && st === 'paused' ? btn('Resume', { kind: 'primary', icon: 'play', onclick: resumeNow, title: 'Resume (Space)', kbd: 'Space' }) : null,
     !S.seal && live ? btn('End exercise', { kind: 'danger', icon: 'stop', onclick: endNow }) : btn('Debrief', { kind: 'primary', onclick: () => go('debrief') }),

@@ -160,7 +160,7 @@ console.log('Main flow');
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await page.keyboard.press('Space');
     await page.getByRole('button', { name: 'Resume' }).waitFor();
-    assert.match(await page.locator('#runbar').innerText(), /Paused/);
+    assert.match(await page.locator('#runbar').innerText(), /paused/i);
     assert.equal(await page.getByRole('button', { name: 'Release next' }).isDisabled(), true);
     await page.clock.fastForward('01:00');
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
@@ -394,7 +394,7 @@ console.log('Main flow');
     await page.reload();
     await page.getByRole('heading', { name: 'Exercises on this device' }).waitFor();
     assert.equal(await page.locator('table.tbl tbody tr').count(), 1);
-    assert.match(await page.locator('table.tbl tbody tr').innerText(), /Sealed/);
+    assert.match(await page.locator('table.tbl tbody tr').innerText(), /sealed/i);
     await shot('01-home');
     await page.locator('table.tbl tbody tr').getByRole('button', { name: 'Open', exact: true }).click();
     await page.getByRole('heading', { name: 'Sealed' }).waitFor();
@@ -538,7 +538,7 @@ console.log('Independent flows');
     await page.getByRole('button', { name: 'Resume' }).waitFor();
     const t = await page.locator('.big-clock').innerText();
     assert.match(t, /^0:01:\d\d$/, t);
-    assert.match(await page.locator('#runbar').innerText(), /Paused/);
+    assert.match(await page.locator('#runbar').innerText(), /paused/i);
   });
 
   await step('every control has an accessible name in every view', async () => {

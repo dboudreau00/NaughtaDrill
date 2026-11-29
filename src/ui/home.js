@@ -59,6 +59,63 @@ function scenarioCard(sc) {
     btn('Use this scenario', { kind: 'primary', onclick: () => createExercise(sc, false) }));
 }
 
+const SIGN_FONT = {
+  T: ['###', '.#.', '.#.', '.#.', '.#.'], H: ['#.#', '#.#', '###', '#.#', '#.#'], I: ['###', '.#.', '.#.', '.#.', '###'],
+  S: ['###', '#..', '###', '..#', '###'], N: ['#..#', '##.#', '#.##', '#..#', '#..#'], O: ['###', '#.#', '#.#', '#.#', '###'],
+  A: ['.#.', '#.#', '###', '#.#', '#.#'], D: ['##.', '#.#', '#.#', '#.#', '##.'], R: ['##.', '#.#', '##.', '#.#', '#.#'], L: ['#..', '#..', '#..', '#..', '###']
+};
+
+function signCells() {
+  const cols = 44, rows = 15, lit = new Map();
+  const write = (text, top, notTo) => {
+    const widthOf = (ch) => (SIGN_FONT[ch] ? SIGN_FONT[ch][0].length : 2);
+    let x = Math.floor((cols - text.split('').reduce((w, ch, i) => w + widthOf(ch) + (i ? 1 : 0), 0)) / 2);
+    text.split('').forEach((ch, idx) => {
+      const g = SIGN_FONT[ch];
+      if (!g) { x += 3; return; }
+      g.forEach((row, dy) => row.split('').forEach((p, dx) => { if (p === '#') lit.set((x + dx) + ',' + (top + dy), idx < (notTo || 0)); }));
+      x += g[0].length + 1;
+    });
+  };
+  write('THIS IS', 2);
+  write('NOT A DRILL', 8, 3);
+  return { cols, rows, lit };
+}
+
+function signView() {
+  const { cols, rows, lit } = signCells();
+  const cell = 9;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + cols * cell + ' ' + rows * cell);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'This is not a drill');
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const k = x + ',' + y;
+      const r = document.createElementNS(NS, 'rect');
+      r.setAttribute('x', String(x * cell + 1));
+      r.setAttribute('y', String(y * cell + 1));
+      r.setAttribute('width', String(cell - 2));
+      r.setAttribute('height', String(cell - 2));
+      if (lit.has(k)) r.setAttribute('class', lit.get(k) ? 'n' : 'l');
+      svg.append(r);
+    }
+  }
+  const state = h('span', { class: 'live' }, 'Live');
+  const fig = h('figure', { class: 'sign' },
+    h('div', { class: 'sign-box' }, svg),
+    h('figcaption', null, h('span', null, 'Practice is how that day goes better.'), state));
+  if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    const t = setInterval(() => {
+      if (!fig.isConnected) { clearInterval(t); return; }
+      const drill = fig.classList.toggle('drill');
+      svg.setAttribute('aria-label', drill ? 'This is a drill' : 'This is not a drill');
+      state.textContent = drill ? 'Exercise' : 'Live';
+    }, 3200);
+  }
+  return fig;
+}
+
 function homeView() {
   const idx = loadIndex();
   const live = idx.filter((x) => x.status === 'running' || x.status === 'paused');
@@ -70,6 +127,12 @@ function homeView() {
         h('div', { class: 'grow' }, h('strong', null, x.name), h('span', { class: 'muted' }, '  ' + statusText(x.status))),
         btn('Resume', { kind: 'primary', icon: 'play', onclick: () => openSession(x.id) })))));
   }
+
+  root.append(h('section', { class: 'hero' },
+    h('div', null,
+      h('h1', null, 'Run the exercise.', h('span', null, 'Keep the record.')),
+      h('p', null, 'Tabletop and technical incident exercises from one offline file: timed injects, a hash-chained decision log, an after-action report, and an evidence record you can seal and verify.')),
+    signView()));
 
   root.append(h('section', null,
     h('h2', { class: 'sect' }, 'New exercise'),
