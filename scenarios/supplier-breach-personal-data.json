@@ -1,0 +1,197 @@
+{
+  "schema": "naughtadrill.scenario/1",
+  "id": "supplier-breach-personal-data",
+  "version": "1.0.0",
+  "title": "A supplier breach exposes customer personal information",
+  "kind": "tabletop",
+  "summary": "The company that runs your customer support platform sends a short, vague breach notice on a Thursday afternoon. Over the next days the room works out what the supplier holds, whose data it is, which contracts set clocks, who must tell whom, and what changes in vendor management.",
+  "duration": 90,
+  "audience": "Vendor manager, privacy officer, legal, customer success, communications, security and an executive sponsor",
+  "assumptions": [
+    "This is an exercise. No supplier or customer is contacted.",
+    "Use your real vendor register, contracts and data inventory where you can. Say out loud when something does not exist.",
+    "Treat the supplier as a service provider that holds personal information on your behalf.",
+    "Log decisions as they are made, with the reason."
+  ],
+  "roles": [
+    { "id": "vm", "name": "Vendor manager" },
+    { "id": "priv", "name": "Privacy officer" },
+    { "id": "legal", "name": "Legal counsel" },
+    { "id": "cs", "name": "Customer success" },
+    { "id": "comms", "name": "Communications" },
+    { "id": "sec", "name": "Security lead" },
+    { "id": "exec", "name": "Executive sponsor" }
+  ],
+  "objectives": [
+    { "id": "scope", "text": "Establish what the supplier holds and whose data it is.", "criterion": "A list of data categories, systems and affected customer groups is started within 30 minutes of the second inject." },
+    { "id": "contracts", "text": "Work out the company's role and the contract obligations.", "criterion": "The team identifies which contracts set a notice deadline, who reads them, and the earliest deadline." },
+    { "id": "notify", "text": "Decide who tells customers, when and how.", "criterion": "A notification plan with an owner, a draft and an approver is agreed and recorded." },
+    { "id": "assess", "text": "Make and record the breach assessment.", "criterion": "The privacy officer records the assessment and its reasoning for each jurisdiction involved." },
+    { "id": "vendor", "text": "Identify what to change in vendor management.", "criterion": "At least three changes with owners, covering contract terms, monitoring and exit." }
+  ],
+  "injects": [
+    {
+      "id": "short-email",
+      "at": 0,
+      "clock": "Thu 16:45",
+      "phase": "Notice",
+      "title": "A short email from the supplier",
+      "from": "Supplier account manager",
+      "body": "Tarn Support, which runs your customer support platform, emails the account contact: 'We identified unauthorized access to part of our environment. Our investigation is ongoing. We will provide updates as we learn more. No action is required at this time.' It went to a shared mailbox that the vendor manager checks twice a week.",
+      "roles": ["vm", "sec", "priv"],
+      "tags": ["third-party"],
+      "questions": [
+        "Who read this first, and what happens in the next hour?",
+        "What do you ask the supplier right now, in writing?"
+      ],
+      "expect": [
+        "An incident is raised internally the same day",
+        "A list of written questions goes to the supplier",
+        "The team notes who receives supplier security notices and how fast they are read"
+      ],
+      "notes": "A shared mailbox checked twice a week is a very common finding."
+    },
+    {
+      "id": "what-they-hold",
+      "at": 10,
+      "clock": "Thu 18:00",
+      "phase": "Scope",
+      "title": "What do they hold for us?",
+      "from": "Support lead",
+      "body": "The support lead says Tarn holds every ticket since 2021: customer names, email addresses, phone numbers, screenshots and attached files. Customers paste logs and sometimes spreadsheets. One clinic customer's tickets include health information, and a few tickets contain photos of government ID used for account recovery.",
+      "roles": ["cs", "priv", "vm"],
+      "tags": ["privacy"],
+      "questions": [
+        "Which data categories and which customers? How do you find out quickly?",
+        "Who has a current data inventory for this supplier?"
+      ],
+      "expect": [
+        "Data categories and customer groups are listed",
+        "Sensitive categories such as health information and ID photos are flagged for separate handling"
+      ],
+      "notes": "Ask whether the data inventory knows this supplier exists and what it says."
+    },
+    {
+      "id": "contracts",
+      "at": 20,
+      "clock": "Fri 09:00",
+      "phase": "Obligations",
+      "title": "What the contracts say",
+      "from": "Legal",
+      "body": "Legal has the supplier agreement and your customer agreements open. The supplier contract says notice 'without undue delay' and gives no number. Your customer contracts vary: some say 24 hours, some 72, one says 'immediately', and the clinic customer's agreement leaves regulator and individual notice duties with the clinic.",
+      "roles": ["legal", "vm", "cs"],
+      "tags": ["legal", "notify"],
+      "questions": [
+        "When did the clock start for each contract, and who decides?",
+        "Who tells which customer first?"
+      ],
+      "expect": [
+        "The earliest contractual deadline is identified",
+        "The awareness date is agreed and written down"
+      ],
+      "notes": "Agree an example awareness time with the room and write the earliest deadline next to it."
+    },
+    {
+      "id": "supplier-update",
+      "at": 30,
+      "clock": "Fri 11:00",
+      "phase": "Scope",
+      "title": "More from the supplier",
+      "from": "Supplier",
+      "body": "A second update says the attacker had access for 19 days. The supplier will not confirm which customers' records were viewed. It has engaged a forensics firm and says further detail will come under a confidentiality agreement.",
+      "roles": ["vm", "legal", "priv"],
+      "tags": ["third-party"],
+      "questions": [
+        "What do you do when the supplier will not tell you what you need to know?",
+        "Can you notify customers before you know? What do you say?"
+      ],
+      "expect": [
+        "The matter is escalated to a senior contact at the supplier",
+        "The team considers notifying with what is known and a commitment to update"
+      ],
+      "notes": "Check whether the contract gives you a right to information or to audit. Most do not give a number of hours."
+    },
+    {
+      "id": "assessment",
+      "at": 40,
+      "clock": "Fri 14:00",
+      "phase": "Assessment",
+      "title": "The assessment",
+      "from": "Privacy officer",
+      "body": "The privacy officer must decide whether this is a breach that must be reported and to whom. Customers are in several provinces and two other countries. Your own employees' work contact details are also in the support tool.",
+      "roles": ["priv", "legal", "exec"],
+      "tags": ["privacy", "legal"],
+      "questions": [
+        "Which laws and customer obligations come into play, and who checks?",
+        "What does your role as a service provider change about who reports?",
+        "Where do you record this assessment?"
+      ],
+      "expect": [
+        "The assessment is recorded with its reasoning and sources",
+        "Responsibility for each notification, yours or the customer's, is stated per contract"
+      ],
+      "notes": "Prompts, not legal advice. In Canada, federal private sector law places the duty to report on the organization that controls the information, and a service provider is generally expected to tell that organization promptly. Quebec's private sector law asks for a confidentiality incident register and for notice when there is a risk of serious injury. Other provinces and other countries differ. Confirm with counsel before the exercise."
+    },
+    {
+      "id": "customer-finds-out",
+      "at": 50,
+      "clock": "Fri 16:30",
+      "phase": "Customers",
+      "title": "A customer finds out first",
+      "from": "Customer success",
+      "body": "The clinic customer's privacy officer calls. A patient forwarded a message from a stranger who quoted a support ticket back at them. The clinic wants to know why they are hearing about this from a patient.",
+      "roles": ["cs", "comms", "exec", "priv"],
+      "tags": ["notify"],
+      "questions": [
+        "What do you say on this call, and who makes it?",
+        "What do you wish you had already done?"
+      ],
+      "expect": [
+        "A senior person calls back the same day",
+        "The conversation is logged and any fact promised is checked before it is repeated"
+      ],
+      "notes": "This is the inject that tests whether notification waited for certainty."
+    },
+    {
+      "id": "press-regulator",
+      "at": 60,
+      "clock": "Mon 09:00",
+      "phase": "External",
+      "title": "Press and a regulator",
+      "from": "Communications",
+      "body": "A local news site has a story citing a customer. The headline names your company and the supplier. The same morning a provincial privacy regulator emails to ask whether you received a report from the supplier and what you plan to do.",
+      "roles": ["comms", "legal", "priv", "exec"],
+      "tags": ["legal", "communicate"],
+      "questions": [
+        "Who responds to the regulator, and with what?",
+        "What is the public statement, and who approves it?"
+      ],
+      "expect": [
+        "A single point of contact is named for regulator communications",
+        "A public statement is approved by legal"
+      ],
+      "notes": "Check that the regulator request is logged as a dated record and that someone owns the deadline in it."
+    },
+    {
+      "id": "stay-or-go",
+      "at": 70,
+      "clock": "Mon 14:00",
+      "phase": "Closing",
+      "title": "Before we use them again",
+      "from": "Executive sponsor",
+      "body": "The CEO asks whether you stay with this supplier. Replacing them would take three months. The supplier has offered service credits and a new security addendum.",
+      "roles": ["exec", "vm", "legal", "sec"],
+      "tags": [],
+      "questions": [
+        "What would you require before continuing, and what would make you leave?",
+        "What do you change for the next supplier, whatever happens here?"
+      ],
+      "expect": [
+        "Conditions for staying or leaving are written down",
+        "At least three vendor management changes are assigned with owners"
+      ],
+      "notes": "Look for: security notices to a monitored address, breach notice terms with a number of hours, data minimization in tickets, retention limits, audit rights and a tested exit plan."
+    }
+  ],
+  "disclaimer": "All names and events are fictional. Legal prompts are discussion aids, not legal advice. Confirm current requirements with counsel before the exercise."
+}

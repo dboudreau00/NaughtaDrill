@@ -1,0 +1,254 @@
+{
+  "schema": "naughtadrill.scenario/1",
+  "id": "ransomware-backup-tamper",
+  "version": "1.0.0",
+  "title": "Ransomware with data theft and doubtful backups",
+  "kind": "tabletop",
+  "summary": "A Monday morning ransomware event on the file servers. The attackers also stole data, and the backups turn out to be less trustworthy than anyone believed. The room works through declaring the incident, protecting backups, the privacy assessment, communications, third parties, the payment question and the restore order.",
+  "duration": 120,
+  "audience": "Incident commander, security, IT operations, legal, privacy, communications and an executive sponsor",
+  "assumptions": [
+    "This is an exercise. No production system is touched.",
+    "Use your real plans, contact lists and tools where you can. Say out loud when you would have to look something up.",
+    "Log decisions as they are made, with the reason.",
+    "Gaps are the product of the exercise. Nobody is being graded."
+  ],
+  "roles": [
+    { "id": "ic", "name": "Incident commander" },
+    { "id": "sec", "name": "Security lead" },
+    { "id": "it", "name": "IT operations" },
+    { "id": "legal", "name": "Legal counsel" },
+    { "id": "priv", "name": "Privacy officer" },
+    { "id": "comms", "name": "Communications" },
+    { "id": "exec", "name": "Executive sponsor" },
+    { "id": "hr", "name": "HR lead" }
+  ],
+  "objectives": [
+    { "id": "declare", "text": "Declare the incident and name an incident commander.", "criterion": "An incident is declared and a commander is named within 15 minutes of the first inject." },
+    { "id": "backups", "text": "Decide how to protect and verify the backups.", "criterion": "The team names which backup copy it trusts, who verifies it, and confirms no restore starts before that check." },
+    { "id": "privacy", "text": "Decide whether personal information is involved and who owns the notification decision.", "criterion": "A named person owns the privacy assessment, and the decision and its reasoning are logged." },
+    { "id": "comms", "text": "Coordinate internal and external communications.", "criterion": "One approved holding statement exists and a single spokesperson is named." },
+    { "id": "restore", "text": "Agree the restore order.", "criterion": "Restoration order is agreed against business impact and recorded with the person who approved it." }
+  ],
+  "injects": [
+    {
+      "id": "shared-drives",
+      "at": 0,
+      "clock": "Mon 07:50",
+      "phase": "Detection",
+      "title": "Shared drives will not open",
+      "from": "Service desk",
+      "body": "Eleven calls in 20 minutes. Staff in finance and operations cannot open files on the shared drives, and some files now end in an extension nobody recognizes. The service desk lead asks what to tell people.",
+      "roles": ["it", "sec"],
+      "tags": [],
+      "questions": [
+        "Who decides that this is more than an outage?",
+        "What does the service desk say to callers right now?"
+      ],
+      "expect": [
+        "Service desk is told not to restart or reimage affected machines",
+        "The security lead is engaged and an incident ticket is opened"
+      ],
+      "notes": "Let the room settle on who the first call goes to. Note whether anyone thinks about preserving evidence before restarting machines."
+    },
+    {
+      "id": "edr-alert",
+      "at": 8,
+      "clock": "Mon 08:05",
+      "phase": "Detection",
+      "title": "Endpoint alert and an unexpected admin login",
+      "from": "Security operations",
+      "body": "The endpoint tool shows mass file renaming on two file servers. A domain administrator account signed in at 03:12 from a workstation that account does not normally use. Nobody on the admin team recognizes the activity.",
+      "roles": ["sec", "it", "ic"],
+      "tags": [],
+      "questions": [
+        "Do you declare an incident now, and who is the incident commander?",
+        "Do you disable the admin account, isolate the servers, or both? What does each cost?",
+        "Who needs to know in the next 15 minutes?"
+      ],
+      "expect": [
+        "An incident is declared and a commander is named",
+        "The suspect admin account is disabled and its credentials reset",
+        "Affected servers are isolated from the network without being powered off"
+      ],
+      "notes": "Isolation versus shutdown is the usual debate. Powering off loses memory evidence, and leaving servers connected spreads damage. Ask for the reasoning and do not hand over an answer."
+    },
+    {
+      "id": "ransom-note",
+      "at": 18,
+      "clock": "Mon 08:30",
+      "phase": "Impact",
+      "title": "Ransom note and a deadline",
+      "from": "Security lead",
+      "body": "A ransom note appears on the file servers. It claims the attackers copied data before encrypting it and will publish it on a leak site if payment is not made within 72 hours. It links to a private chat and names HR and Finance as examples of what they hold.",
+      "roles": ["ic", "exec", "legal"],
+      "tags": ["legal"],
+      "questions": [
+        "Who may contact the attackers, if anyone, and who decides?",
+        "Who do you call first on the legal side, and what do you not put in writing yet?",
+        "What do you tell the executive team in the first briefing?"
+      ],
+      "expect": [
+        "A first executive briefing is scheduled",
+        "Counsel is engaged before any contact with the attackers",
+        "Nobody opens the attackers' link from a corporate device"
+      ],
+      "notes": "Counsel engagement and privilege are a common gap. Ask who holds the retainer and the phone number at 08:30 on a Monday."
+    },
+    {
+      "id": "backups-not-trusted",
+      "at": 28,
+      "clock": "Mon 09:10",
+      "phase": "Recovery",
+      "title": "The backups are not what you thought",
+      "from": "IT operations",
+      "body": "The backup administrator reports that the console shows the last nine nights as successful, but the catalog for the file servers has been deleted and the repository volume was mounted read-write from the compromised network. One copy went to a cloud bucket last Friday. Nobody has tested a restore from that copy in the last year.",
+      "roles": ["it", "sec", "ic"],
+      "tags": [],
+      "questions": [
+        "Which copy do you trust, and how will you know? Who verifies it?",
+        "What is your recovery time target for the file servers, and does this change it?",
+        "What happens to tonight's backup job?"
+      ],
+      "expect": [
+        "The team recognizes that on-network backups cannot be trusted until checked",
+        "Someone owns verifying the offline or cloud copy before any restore",
+        "The next backup job is paused so it cannot overwrite a good copy"
+      ],
+      "notes": "This inject tests the backup policy. Listen for whether anyone can name the date of the last real restore test."
+    },
+    {
+      "id": "data-left",
+      "at": 40,
+      "clock": "Mon 10:00",
+      "phase": "Privacy",
+      "title": "Data left the building",
+      "from": "Forensics lead",
+      "body": "The forensics contractor found that about 190 GB left the network over four days through an unfamiliar tunnel. File listings from the HR share and one customer folder are in the attackers' staging area. The HR share holds employee records, including payroll banking details. The customer folder holds contracts and some customer contact lists.",
+      "roles": ["priv", "legal", "ic"],
+      "tags": ["privacy", "legal"],
+      "questions": [
+        "Is this a breach of security safeguards involving personal information? Who decides, and on what information?",
+        "What do you need to know to judge the risk of harm, and how long will that take?",
+        "Which regulators, customers and individuals could be involved, and who keeps that list?",
+        "Where is the incident recorded, and who maintains the register?"
+      ],
+      "expect": [
+        "A named person owns the privacy assessment",
+        "The notification decision and its reasoning are recorded, even if the decision is to wait for more facts",
+        "The incident is added to the breach or confidentiality incident register"
+      ],
+      "notes": "Prompts, not legal advice. Federal private sector law in Canada (PIPEDA) asks organizations to report breaches of security safeguards that pose a real risk of significant harm as soon as feasible, to tell affected individuals, and to keep a record of every breach. Quebec's private sector law asks for a confidentiality incident register and for notice to the regulator and affected people when there is a risk of serious injury. Other provinces and sectors differ. Check current requirements with counsel before the exercise and put the answers on the wall."
+    },
+    {
+      "id": "reporter",
+      "at": 52,
+      "clock": "Mon 11:15",
+      "phase": "Communications",
+      "title": "A reporter asks questions",
+      "from": "Communications",
+      "body": "A reporter from a trade publication emails the general inbox and the CEO's assistant. They have seen a leak site post naming the company and want a comment by 3 p.m. In the staff chat, an employee asks whether it is true that payroll data was stolen.",
+      "roles": ["comms", "exec", "legal", "hr"],
+      "tags": ["communicate"],
+      "questions": [
+        "Who speaks for the company, and what do they say?",
+        "What do you tell staff, and through which channel, knowing the attackers may be reading it?",
+        "What is your holding statement and who approved it?"
+      ],
+      "expect": [
+        "A single spokesperson is named",
+        "A holding statement is approved by legal before release",
+        "Staff are told through a channel that is not on the affected network"
+      ],
+      "notes": "Watch whether the room coordinates over the compromised chat. That sets up the out-of-band question."
+    },
+    {
+      "id": "insurer-customer",
+      "at": 62,
+      "clock": "Mon 12:30",
+      "phase": "Third parties",
+      "title": "Insurer, customer and a contract clock",
+      "from": "Executive sponsor",
+      "body": "The cyber insurance policy requires notice promptly and consent before some costs are incurred. A large customer's security contact has emailed after hearing rumors. Their contract says they must be told of any incident involving their data within a number of hours that the contract manager is now looking up.",
+      "roles": ["legal", "exec", "ic"],
+      "tags": ["legal", "notify"],
+      "questions": [
+        "Who reads the contracts and the insurance policy, and how fast?",
+        "When does the clock start: detection, confirmation, or awareness that customer data was involved?",
+        "What do you tell the customer now?"
+      ],
+      "expect": [
+        "The insurer is notified",
+        "Contract notification terms are found and the earliest deadline is identified",
+        "A customer response is drafted and approved before it is sent"
+      ],
+      "notes": "Set the customer clock for the exercise, for example 48 hours from awareness, and write it where everyone can see it."
+    },
+    {
+      "id": "pay-or-not",
+      "at": 72,
+      "clock": "Mon 14:00",
+      "phase": "Decision",
+      "title": "Pay or not?",
+      "from": "Executive sponsor",
+      "body": "The CEO asks for a recommendation on whether to pay. The attackers have posted a proof-of-life sample and offered 24 more hours if the chat is opened today.",
+      "roles": ["exec", "legal", "ic", "sec"],
+      "tags": ["legal"],
+      "questions": [
+        "What do you need to know before anyone answers, and who has to be in the conversation?",
+        "What would paying change, and what would it leave unchanged?",
+        "How is a decision like this recorded, and who signs it?"
+      ],
+      "expect": [
+        "The decision is escalated to the executive sponsor with legal, insurer and law enforcement input",
+        "The reasoning is recorded whatever is decided"
+      ],
+      "notes": "Do not push toward an answer. Payment decisions involve legal advice, sanctions screening, insurer consent and law enforcement guidance. The exercise tests whether the team knows who to ask."
+    },
+    {
+      "id": "restore-day",
+      "at": 82,
+      "clock": "Tue 09:00",
+      "phase": "Recovery",
+      "title": "Restore day",
+      "from": "IT operations",
+      "body": "The cloud copy from Friday verifies clean. Restoring everything takes about three days, and the most critical systems could be back in one. Finance needs payroll processed on Thursday. Operations wants its shared drives first. Security wants the servers rebuilt before anything is restored to them.",
+      "roles": ["it", "ic", "exec", "sec"],
+      "tags": ["recover"],
+      "questions": [
+        "Who sets the restore order, and on what basis?",
+        "How do you avoid restoring the attacker's access along with the data?",
+        "What do you tell the people who will wait?"
+      ],
+      "expect": [
+        "Restore order is agreed against business impact and recorded",
+        "Servers are rebuilt or verified clean before restored data is attached",
+        "Staff receive an expected timeline"
+      ],
+      "notes": "Compare the restore order with the tiers in the continuity plan. Do they match what the business asked for this morning?"
+    },
+    {
+      "id": "four-days-later",
+      "at": 90,
+      "clock": "Fri 10:00",
+      "phase": "Closing",
+      "title": "Four days later",
+      "from": "Facilitator",
+      "body": "Systems are back. The forensic report says the attackers came in through a VPN account without MFA that belonged to a contractor. Two customers have asked for a written account of what happened, and a regulator has sent a request for information.",
+      "roles": ["ic", "priv", "legal", "exec"],
+      "tags": ["privacy", "notify"],
+      "questions": [
+        "What is the first thing you change, and who owns it?",
+        "What do you owe each party that has asked?",
+        "What would you do differently in the first hour?"
+      ],
+      "expect": [
+        "At least three actions with owners and dates are written down",
+        "Notification and reporting decisions are confirmed in writing",
+        "A post-incident review is scheduled"
+      ],
+      "notes": "Close by asking each role for one thing that worked and one thing that did not."
+    }
+  ],
+  "disclaimer": "All names and events are fictional. Legal prompts are discussion aids, not legal advice. Confirm current requirements with counsel before the exercise."
+}

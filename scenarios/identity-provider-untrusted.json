@@ -1,0 +1,237 @@
+{
+  "schema": "naughtadrill.scenario/1",
+  "id": "identity-provider-untrusted",
+  "version": "1.0.0",
+  "title": "The identity provider cannot be trusted",
+  "kind": "tabletop",
+  "summary": "In the small hours an administrator account in the single sign-on platform is used by someone else. The attacker leaves persistence behind, the vendor warns that signing keys may have been exposed, and the chat and ticketing platforms sit behind the same identity provider. The room has to coordinate without its normal tools, reach break-glass access, order its rotations, and re-establish trust without helping a social engineer.",
+  "duration": 100,
+  "audience": "Incident commander, security, identity administration, IT operations, engineering, customer success, communications and an executive sponsor",
+  "assumptions": [
+    "This is an exercise. No production system is touched.",
+    "Assume email, chat and the ticket system are readable by the attacker from the second inject onward.",
+    "Use your real contact lists and break-glass procedures. If they live in the platform under attack, say so.",
+    "Log decisions as they are made, with the reason."
+  ],
+  "roles": [
+    { "id": "ic", "name": "Incident commander" },
+    { "id": "sec", "name": "Security lead" },
+    { "id": "idadmin", "name": "Identity administrator" },
+    { "id": "it", "name": "IT operations" },
+    { "id": "eng", "name": "Engineering lead" },
+    { "id": "cs", "name": "Customer success" },
+    { "id": "comms", "name": "Communications" },
+    { "id": "exec", "name": "Executive sponsor" }
+  ],
+  "objectives": [
+    { "id": "oob", "text": "Reach each other without the platform under attack.", "criterion": "An out-of-band contact list is used and the channel is named within 15 minutes of the fourth inject." },
+    { "id": "breakglass", "text": "Contain the compromise without losing the ability to respond.", "criterion": "Break-glass access is located and used by a named, authorized person, and its use is recorded." },
+    { "id": "rotation", "text": "Decide the order of credential and token rotation.", "criterion": "A written order of operations covers the identity provider, privileged accounts, service credentials and integrations, with an owner for each group." },
+    { "id": "customers", "text": "Decide what customers and staff are told.", "criterion": "One customer message is approved and the customer-facing teams use the same wording." },
+    { "id": "reverify", "text": "Re-establish trust safely.", "criterion": "The help desk has written re-verification rules that resist impersonation, including a second approver for executives." }
+  ],
+  "injects": [
+    {
+      "id": "midnight-approval",
+      "at": 0,
+      "clock": "Tue 02:10",
+      "phase": "Detection",
+      "title": "A midnight approval",
+      "from": "Security monitoring",
+      "body": "An alert shows that an administrator in the identity provider approved an MFA prompt at 01:58 and then signed in from a country where the company has no staff. The administrator is on holiday and says they approved nothing.",
+      "roles": ["sec", "idadmin"],
+      "tags": [],
+      "questions": [
+        "Who gets woken up, in what order, and how?",
+        "What do you do with the account in the next ten minutes?"
+      ],
+      "expect": [
+        "The account is suspended and its sessions are revoked",
+        "The security lead and identity administrator are reached by phone or another channel outside email and chat"
+      ],
+      "notes": "Ask how the on-call person knows who to call at 02:10 and where that list lives."
+    },
+    {
+      "id": "new-app",
+      "at": 10,
+      "clock": "Tue 02:40",
+      "phase": "Detection",
+      "title": "A new application with mailbox access",
+      "from": "Identity administrator",
+      "body": "A review of recent changes finds an application registered at 02:05 with permission to read every mailbox and to act without a signed-in user. It was registered by the same holiday administrator. A second, older registration with similar rights is also present, and nobody can say who owns it.",
+      "roles": ["sec", "idadmin"],
+      "tags": [],
+      "questions": [
+        "What else could the attacker have created that you would not see in a mailbox?",
+        "How do you search the identity provider itself for persistence?"
+      ],
+      "expect": [
+        "The new application registration is disabled and its credentials are revoked",
+        "Federation settings, trusted domains, conditional access policies and admin role assignments are reviewed"
+      ],
+      "notes": "Persistence hides in application registrations, federation trusts, role assignments, certificates, service principals and mail rules. Listen for whether the team has a list of these places."
+    },
+    {
+      "id": "vendor-advisory",
+      "at": 20,
+      "clock": "Tue 03:15",
+      "phase": "Decision",
+      "title": "The vendor advisory",
+      "from": "Identity provider vendor",
+      "body": "The vendor publishes an advisory. Under some conditions a signing key may have been exposed, and customers should assume previously issued tokens could be forged until keys are rotated. Rotating signs everyone out of every connected application.",
+      "roles": ["ic", "idadmin", "exec", "eng"],
+      "tags": ["third-party"],
+      "questions": [
+        "Do you rotate now, in the middle of the night, or wait? Who decides?",
+        "What breaks when everyone is signed out?"
+      ],
+      "expect": [
+        "A named person decides when to rotate",
+        "Business impact of a global sign-out is discussed before the change"
+      ],
+      "notes": "Nobody knows yet whether the advisory applies to the company. The point is to decide under uncertainty and to write down why."
+    },
+    {
+      "id": "is-chat-read",
+      "at": 30,
+      "clock": "Tue 03:40",
+      "phase": "Coordination",
+      "title": "Is anyone reading our chat?",
+      "from": "Facilitator",
+      "body": "Someone points out that the incident channel and the incident ticket both sit behind the same identity provider. A message appears in the incident channel from the suspended administrator's account: 'who is on the bridge?'",
+      "roles": ["ic", "sec"],
+      "tags": ["communicate"],
+      "questions": [
+        "Where does the conversation move, and how does everyone find out without using the old channel?",
+        "What have you already written in that channel that the attacker may now know?"
+      ],
+      "expect": [
+        "An out-of-band channel and contact list are used",
+        "The room agrees what can be said where from now on"
+      ],
+      "notes": "Check that the printed or offline contact list exists and is current. The usual failure is a list that lives in the same tenant."
+    },
+    {
+      "id": "break-glass",
+      "at": 40,
+      "clock": "Tue 04:10",
+      "phase": "Containment",
+      "title": "Break glass",
+      "from": "Identity administrator",
+      "body": "To remove the attacker you need an administrator who cannot be locked out by the sign-out. Two break-glass accounts exist, but one password is in a vault that requires single sign-on, and the other is held by someone who left in March.",
+      "roles": ["idadmin", "sec", "ic"],
+      "tags": ["contain"],
+      "questions": [
+        "Who can reach break-glass credentials without the identity provider?",
+        "How do you use them, and how do you record that you did?"
+      ],
+      "expect": [
+        "Break-glass credentials are retrieved by a named, authorized person",
+        "Use is recorded and the credentials are rotated afterward"
+      ],
+      "notes": "Expect this to produce a real finding. Ask when break-glass was last tested end to end."
+    },
+    {
+      "id": "nobody-signs-in",
+      "at": 50,
+      "clock": "Tue 05:00",
+      "phase": "Impact",
+      "title": "Nobody can sign in to anything",
+      "from": "IT operations",
+      "body": "Containment has signed everyone out. Engineers cannot reach the cloud console because it uses single sign-on only. Support cannot see the ticket queue. A scheduled production release is due at 07:00.",
+      "roles": ["eng", "it", "ic", "exec"],
+      "tags": [],
+      "questions": [
+        "How do engineers reach production in an emergency?",
+        "Do you stop the release? Who decides?"
+      ],
+      "expect": [
+        "The release is paused or explicitly approved",
+        "Emergency access to production exists without the identity provider"
+      ],
+      "notes": "List the dependencies on the identity provider out loud. It is usually longer than anyone expects."
+    },
+    {
+      "id": "rotation-order",
+      "at": 60,
+      "clock": "Tue 07:30",
+      "phase": "Recovery",
+      "title": "Which secrets do we rotate first?",
+      "from": "Security lead",
+      "body": "The attacker may have read mail and chat for several hours. Over the years, passwords, API keys and signing secrets have been pasted into both. The team has a long list and not enough people.",
+      "roles": ["sec", "eng", "it"],
+      "tags": ["recover"],
+      "questions": [
+        "What is the order of rotation, and why?",
+        "Who owns each group, and how do you know it is done?"
+      ],
+      "expect": [
+        "A written order of operations is produced",
+        "An owner is assigned to each group",
+        "Completion is tracked somewhere the attacker cannot edit"
+      ],
+      "notes": "A good answer starts with the identity provider and privileged accounts, then service credentials, then integrations."
+    },
+    {
+      "id": "customers-ask",
+      "at": 70,
+      "clock": "Tue 09:00",
+      "phase": "Communications",
+      "title": "Customers ask",
+      "from": "Customer success",
+      "body": "Three customers who connect to your product with single sign-on have emailed. Are their users' sessions and data safe? One asks whether they should switch off the integration.",
+      "roles": ["cs", "comms", "exec"],
+      "tags": ["notify", "communicate"],
+      "questions": [
+        "What do you know, what do you not know, and what do you say?",
+        "Who approves what goes to customers?"
+      ],
+      "expect": [
+        "One customer message is drafted and approved",
+        "Customer-facing teams use the same wording"
+      ],
+      "notes": "Say what is known and what is not. Check that nobody promises that no customer data was accessed."
+    },
+    {
+      "id": "help-desk-attack",
+      "at": 80,
+      "clock": "Tue 11:00",
+      "phase": "Recovery",
+      "title": "Restoring trust, one person at a time",
+      "from": "Help desk",
+      "body": "Staff are locked out and queuing at the help desk. Calls arrive from people claiming to be executives who lost their phones and need a reset. Two of the voices do not sound right.",
+      "roles": ["it", "idadmin", "sec"],
+      "tags": [],
+      "questions": [
+        "How do you verify identity when your usual checks are the thing under attack?",
+        "Who may approve a reset for an executive?"
+      ],
+      "expect": [
+        "Identity re-verification rules are issued to the help desk",
+        "Executive resets need a second verified approver"
+      ],
+      "notes": "Impersonating the help desk is the likeliest second attack. Look for a rule that does not depend on anything the attacker can read."
+    },
+    {
+      "id": "what-do-we-know",
+      "at": 90,
+      "clock": "Wed 09:00",
+      "phase": "Closing",
+      "title": "What can we say we know?",
+      "from": "Executive sponsor",
+      "body": "The board chair asks for a plain account: what was accessed, what was not, and how confident you are. Logs from the period were stored in the same tenant and the retention window is short.",
+      "roles": ["exec", "sec", "ic"],
+      "tags": ["legal"],
+      "questions": [
+        "What can you state with confidence, and what can you not yet rule out?",
+        "What evidence would change your answer?"
+      ],
+      "expect": [
+        "The briefing separates known facts from unknowns",
+        "Log retention and evidence preservation are discussed"
+      ],
+      "notes": "Close by asking what would have helped most in the first hour."
+    }
+  ],
+  "disclaimer": "All names and events are fictional. Confirm any legal or contractual question with counsel."
+}

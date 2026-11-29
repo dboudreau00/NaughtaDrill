@@ -1,0 +1,217 @@
+{
+  "schema": "naughtadrill.scenario/1",
+  "id": "regional-outage-failover",
+  "version": "1.0.0",
+  "title": "Regional outage and failover",
+  "kind": "technical",
+  "summary": "The primary cloud region degrades on a Wednesday morning. Responders decide on a failover, read the replica lag, run the runbook step by step, hit a dependency nobody listed, and then measure what actually happened against the recovery targets. Built for a technical exercise: the facilitator times the steps and the recovery targets are recorded as evidence.",
+  "duration": 90,
+  "audience": "Incident commander, site reliability, database owner, engineering, support, communications and an executive sponsor",
+  "assumptions": [
+    "Run against a non-production copy, or inside an agreed window, if any step is performed live.",
+    "Read each runbook step aloud before doing it. Mark any step the runbook does not describe as a gap.",
+    "The facilitator times each step with a decision or a note. Record the recovery targets before the start.",
+    "Log decisions as they are made, with the reason."
+  ],
+  "roles": [
+    { "id": "ic", "name": "Incident commander" },
+    { "id": "sre", "name": "Site reliability lead" },
+    { "id": "dba", "name": "Database owner" },
+    { "id": "eng", "name": "Engineering lead" },
+    { "id": "cs", "name": "Support lead" },
+    { "id": "comms", "name": "Communications" },
+    { "id": "exec", "name": "Executive sponsor" }
+  ],
+  "objectives": [
+    { "id": "declare", "text": "Declare the incident and name a commander.", "criterion": "The incident is declared and a commander is named within 10 minutes of the first alert." },
+    { "id": "decide", "text": "Decide on failover using written criteria.", "criterion": "A failover decision is made against the runbook criteria and logged within 20 minutes of the first alert." },
+    { "id": "rto", "text": "Meet the recovery time target.", "criterion": "Service is restored in the secondary region within the target RTO. Record the target and the measured time." },
+    { "id": "rpo", "text": "State the data loss against the recovery point target.", "criterion": "Replica lag at the moment of failover is read, and the data loss window is stated against the target RPO." },
+    { "id": "status", "text": "Keep customers informed.", "criterion": "A status update is posted within 30 minutes and repeated at least every 30 minutes." }
+  ],
+  "injects": [
+    {
+      "id": "error-rate",
+      "at": 0,
+      "clock": "Wed 10:02",
+      "phase": "Detection",
+      "title": "Error rate climbing in the primary region",
+      "from": "Monitoring",
+      "body": "Alerts fire: API error rate at 38 percent and rising, latency on the primary database cluster up tenfold, health checks failing in two of three zones. The provider's status page shows nothing yet.",
+      "roles": ["sre", "ic"],
+      "tags": ["declare"],
+      "questions": [
+        "Who is on call, and who confirms this is real?",
+        "What is the first decision?"
+      ],
+      "expect": [
+        "On-call acknowledges within 5 minutes",
+        "An incident is declared and a commander is named",
+        "The runbook for regional failure is opened"
+      ],
+      "notes": "Note the time of the first alert. Every later target is measured from it."
+    },
+    {
+      "id": "provider-confirms",
+      "at": 8,
+      "clock": "Wed 10:10",
+      "phase": "Decision",
+      "title": "The provider confirms",
+      "from": "Cloud provider",
+      "body": "The provider acknowledges a degraded network fabric in the primary region and gives no estimate. It says some customers may see packet loss for several hours.",
+      "roles": ["ic", "sre", "exec"],
+      "tags": ["third-party"],
+      "questions": [
+        "What is the trigger in your plan for failing over, and has it been met?",
+        "Who has authority to fail over, and what do they need to know?"
+      ],
+      "expect": [
+        "The failover decision is made against written criteria",
+        "The person with failover authority is identified and consulted"
+      ],
+      "notes": "If the plan has no written trigger, that is the finding."
+    },
+    {
+      "id": "replica-lag",
+      "at": 16,
+      "clock": "Wed 10:20",
+      "phase": "Data",
+      "title": "Replica lag",
+      "from": "Database owner",
+      "body": "The standby database in the secondary region shows 94 seconds of replication lag, and it is growing. The primary is reachable only intermittently. Failing over now loses the writes made since the last replicated transaction.",
+      "roles": ["dba", "ic"],
+      "tags": [],
+      "questions": [
+        "How much data can you lose? What does the recovery point target say?",
+        "Do you wait for the primary, accept the loss, or try to capture what you can first?"
+      ],
+      "expect": [
+        "Replica lag is read and recorded",
+        "The data loss window is stated against the RPO before the decision"
+      ],
+      "notes": "After the exercise, enter the measured loss in the RPO field on the Debrief tab."
+    },
+    {
+      "id": "support-queue",
+      "at": 24,
+      "clock": "Wed 10:30",
+      "phase": "Communications",
+      "title": "Customers are writing in",
+      "from": "Support",
+      "body": "The support queue has 60 tickets in 15 minutes. Two enterprise customers have called their account managers. The status page still says all systems operational.",
+      "roles": ["cs", "comms", "ic"],
+      "tags": ["communicate"],
+      "questions": [
+        "What goes on the status page now, and who posts it?",
+        "Who tells the two enterprise customers?"
+      ],
+      "expect": [
+        "The status page is updated",
+        "Account managers are briefed with approved wording"
+      ],
+      "notes": "Check who can publish to the status page and whether that access depends on the failing region."
+    },
+    {
+      "id": "failover",
+      "at": 32,
+      "clock": "Wed 10:40",
+      "phase": "Recovery",
+      "title": "Failover",
+      "from": "Facilitator",
+      "body": "The commander approves failover. The runbook says: promote the standby, update DNS, scale the secondary region, run smoke tests. The person executing each step reads it aloud first. The facilitator notes the time at the end of each step.",
+      "roles": ["sre", "dba"],
+      "tags": ["recover"],
+      "questions": [
+        "Which step did you not trust, and why?",
+        "Which step took longer than you expected?"
+      ],
+      "expect": [
+        "Each runbook step is read aloud and timed",
+        "Smoke tests pass before traffic is declared restored",
+        "Any step the runbook does not describe is noted as a gap"
+      ],
+      "notes": "In a tabletop run, ask the team to say how long each step really takes and who has done it before. In a live run, log a decision at the end of each step."
+    },
+    {
+      "id": "payments-allowlist",
+      "at": 42,
+      "clock": "Wed 10:55",
+      "phase": "Dependencies",
+      "title": "A dependency does not come up",
+      "from": "Engineering",
+      "body": "The secondary region is serving, but payments fail. The payments provider allow-lists your outbound addresses, and the secondary region's addresses are not on the list. A change normally takes two business days.",
+      "roles": ["eng", "sre", "ic", "cs"],
+      "tags": ["third-party"],
+      "questions": [
+        "Who can reach the provider out of hours?",
+        "Is there a workaround, and is it safe?"
+      ],
+      "expect": [
+        "An emergency contact at the provider is found",
+        "A workaround or a customer message is agreed"
+      ],
+      "notes": "This is the finding that tabletop runs often miss. Ask where the list of third-party allow-lists is kept."
+    },
+    {
+      "id": "primary-returns",
+      "at": 52,
+      "clock": "Wed 11:20",
+      "phase": "Failback",
+      "title": "Primary is back, sort of",
+      "from": "Cloud provider",
+      "body": "The primary region recovers partially, and some zones are healthy. A manager asks to fail back right away to restore normal capacity and to stop paying for the secondary region.",
+      "roles": ["exec", "ic", "sre", "dba"],
+      "tags": [],
+      "questions": [
+        "What are the conditions for failing back, and who decides?",
+        "What happens to the writes that landed in the secondary region?"
+      ],
+      "expect": [
+        "Failback is not rushed",
+        "Reconciliation of data between regions is planned"
+      ],
+      "notes": "Failing back too early is a second outage. Look for written criteria."
+    },
+    {
+      "id": "measure",
+      "at": 62,
+      "clock": "Wed 14:00",
+      "phase": "Measurement",
+      "title": "Measuring what happened",
+      "from": "Facilitator",
+      "body": "Service has been stable for two hours. The sponsor asks: how long were we down, how much data did we lose, and did we meet our targets? The team has timestamps from monitoring, from the runbook run and from chat.",
+      "roles": ["ic", "sre", "dba", "exec"],
+      "tags": [],
+      "questions": [
+        "Where does each number come from?",
+        "Which targets did we meet, and which did we only believe we would meet?"
+      ],
+      "expect": [
+        "Measured RTO and RPO are written down with their sources",
+        "Targets are compared with measured values"
+      ],
+      "notes": "Enter the numbers in the recovery fields on the Debrief tab. This is the evidence an auditor can use."
+    },
+    {
+      "id": "review",
+      "at": 70,
+      "clock": "Fri 10:00",
+      "phase": "Review",
+      "title": "Review",
+      "from": "Facilitator",
+      "body": "At the review, three people say the runbook was out of date: a hostname changed, one step needs a credential nobody holds, and the DNS change was done from memory.",
+      "roles": ["ic", "sre", "eng"],
+      "tags": [],
+      "questions": [
+        "Which fix goes first, and who owns it?",
+        "When will you test the runbook again?"
+      ],
+      "expect": [
+        "Runbook corrections have owners and dates",
+        "The next test date is set"
+      ],
+      "notes": "Close by asking each role for one thing that worked and one thing that did not."
+    }
+  ],
+  "disclaimer": "All names and events are fictional. Run live steps only in a non-production environment or an agreed window."
+}
