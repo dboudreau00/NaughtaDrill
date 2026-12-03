@@ -114,6 +114,11 @@ test('verify.mjs accepts a sealed exercise, checks a recorded hash and rejects e
   const evBadPath = path.join(dir, 'evidence-bad.json');
   writeFileSync(evBadPath, JSON.stringify(evBad));
   assert.equal(cli(evBadPath).status, 1);
+  const fake = path.join(dir, 'fake-evidence.json');
+  writeFileSync(fake, JSON.stringify({ record: {}, sha256: D.sha256Hex(D.canonical({})) }));
+  const f = cli(fake);
+  assert.equal(f.status, 1);
+  assert.match(f.stdout, /not a NaughtaDrill file/);
 
   assert.equal(cli().status, 2);
   const junk = path.join(dir, 'junk.json');

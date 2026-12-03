@@ -13,6 +13,10 @@ Fixes.
   that reuses its id is not linked to them.
 - When the log is full, an operation is refused before it changes anything.
 - Placeholder text inside a bundled scenario no longer breaks the build.
+- An imported exercise date must be a date, and the bundle folder name only
+  ever holds a plain date.
+- The Verify page and `verify.mjs` accept an evidence file only when it has the
+  evidence record's shape, not just a matching hash.
 
 ## 2.0.0
 

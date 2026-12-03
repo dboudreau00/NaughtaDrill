@@ -461,6 +461,30 @@ test('a full log refuses an operation without changing anything', () => {
   }
 });
 
+test('import refuses a date that is not a date and the bundle never puts one in a path', () => {
+  const s = run();
+  const raw = JSON.parse(JSON.stringify(s));
+  raw.meta.date = '/../../x';
+  const r = D.sanitizeSession(raw);
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join('\n'), /date/);
+  raw.meta.date = '';
+  assert.equal(D.sanitizeSession(raw).ok, true);
+  s.meta.date = '../x';
+  const names = Object.keys(readZip(D.buildBundle(s, t0 + min(12))));
+  assert.ok(names.every((n) => n.startsWith('quarterly-exercise/') && !n.includes('..')), names.join());
+});
+
+test('only an evidence record counts as an evidence file', () => {
+  const s = run();
+  D.sealSession(s, {}, t0 + min(11));
+  assert.equal(D.isEvidence(JSON.parse(D.evidenceFile(s))), true);
+  const fake = { record: {}, sha256: D.sha256Hex(D.canonical({})) };
+  assert.equal(D.isEvidence(fake), false);
+  assert.equal(D.isEvidence({ record: { schema: D.EVIDENCE_SCHEMA }, sha256: 'x' }), false);
+  assert.equal(D.isEvidence(null), false);
+});
+
 test('slug and formatting helpers', () => {
   assert.equal(D.slug('Q4 Ransomware / Tabletop!'), 'q4-ransomware-tabletop');
   assert.equal(D.slug(String.fromCharCode(0x4e2d, 0x6587)), 'exercise');

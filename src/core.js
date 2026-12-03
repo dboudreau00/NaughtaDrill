@@ -157,6 +157,7 @@
   const ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
   const SEMVER_RE = /^\d+\.\d+\.\d+$/;
   const TAG_RE = /^[a-z][a-z-]{0,23}$/;
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
   function validateScenario(input) {
     const errors = [];
@@ -684,6 +685,13 @@
     return JSON.stringify({ record, sha256: sha256Hex(canonical(record)) }, null, 2) + '\n';
   }
 
+  // the shape of a file written by evidenceFile; a matching hash alone does not make a file evidence
+  function isEvidence(o) {
+    const r = isObj(o) ? o.record : null;
+    return isObj(r) && r.schema === EVIDENCE_SCHEMA && typeof o.sha256 === 'string' &&
+      isObj(r.exercise) && isObj(r.log) && typeof r.log.head === 'string' && isObj(r.content) && typeof r.content.sha256 === 'string';
+  }
+
   function verifySession(s) {
     const checks = [];
     const add = (name, ok, detail) => checks.push({ name, ok: !!ok, detail: detail || '' });
@@ -962,7 +970,8 @@
   }
 
   function buildBundle(s, now) {
-    const base = slug(s.meta.name) + '-' + s.meta.date;
+    // the date names the folder inside the zip, so only a plain date may reach it
+    const base = slug(s.meta.name) + (DATE_RE.test(s.meta.date) ? '-' + s.meta.date : '');
     const files = [
       { name: base + '/after-action-report.html', data: utf8(renderReportHtml(s, { verify: true })) },
       { name: base + '/after-action-report.md', data: utf8(renderReportMarkdown(s)) },
@@ -1017,7 +1026,8 @@
 
     const m = obj(input.meta, 'meta');
     out.meta = {
-      name: s(m.name, LIMITS.short), type: oneOf(m.type, EXERCISE_TYPES.map((t) => t.id), 'tabletop'), date: s(m.date, 10),
+      name: s(m.name, LIMITS.short), type: oneOf(m.type, EXERCISE_TYPES.map((t) => t.id), 'tabletop'),
+      date: m.date == null || m.date === '' || DATE_RE.test(m.date) ? s(m.date, 10) : (fail('The exercise date is not a date'), ''),
       facilitator: s(m.facilitator, 100), scribe: s(m.scribe, 100), sponsor: s(m.sponsor, 100), location: s(m.location, 100),
       scope: s(m.scope, LIMITS.text), limitations: s(m.limitations, LIMITS.text),
       plans: arr(m.plans, LIMITS.plans, 'plans').map((p) => ({ name: s(isObj(p) ? p.name : '', 100), version: s(isObj(p) ? p.version : '', 40) })),
@@ -1112,7 +1122,7 @@
     sha256Hex, sha256Bytes, canonical, randomId, cleanText, fmtElapsed, fmtUtc, typeLabel, tagLabel, categoryLabel, ratingLabel, expectLabel, priorityLabel,
     validateScenario, scenarioHash, newSession, cloneSetup, elapsedMs, startExercise, pauseExercise, resumeExercise, endExercise, recoverRunning,
     injectList, releaseInject, skipInject, addAdhocInject, markExpect, logEntry, amendEntry, addParticipant, addFinding, addAction, removeItem,
-    chainHead, verifyChain, verifySession, matchesRecorded, summarize, buildEvidence, sealSession, evidenceFile,
+    chainHead, verifyChain, verifySession, matchesRecorded, summarize, buildEvidence, sealSession, evidenceFile, isEvidence,
     csvCell, actionsCsv, registerRowCsv, esc, renderReportHtml, renderReportMarkdown, crc32, zip, slug, buildBundle, sanitizeSession, utf8
   };
 });

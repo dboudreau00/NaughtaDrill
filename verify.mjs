@@ -42,7 +42,7 @@ for (const f of files) {
     for (const c of v.checks) line(c.ok, c.name + (c.detail ? ': ' + c.detail : ''));
     good = v.ok;
     if (expect) { const m = D.matchesRecorded(r.session, expect); line(m.ok, 'Matches the hash you recorded: ' + m.detail); good = good && m.ok; }
-  } else if (obj && obj.record && typeof obj.sha256 === 'string') {
+  } else if (D.isEvidence(obj)) {
     let again = '';
     try { again = D.sha256Hex(D.canonical(obj.record)); } catch (e) { again = ''; }
     const ok = again === obj.sha256;
