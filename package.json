@@ -1,6 +1,6 @@
 {
   "name": "naughtadrill",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "Run a tabletop or technical exercise from one offline HTML file and keep a sealed record of it.",
   "license": "MIT",
