@@ -3,12 +3,12 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const read = (p) => readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
 
 const UI_FILES = ['base', 'home', 'setup', 'run', 'debrief', 'report', 'main'];
 
-export function build() {
-  const scenarios = readdirSync(path.join(root, 'scenarios'))
+export function build(dir = root) {
+  const read = (p) => readFileSync(path.join(dir, p), 'utf8').replace(/\r\n/g, '\n');
+  const scenarios = readdirSync(path.join(dir, 'scenarios'))
     .filter((f) => f.endsWith('.json'))
     .sort()
     .map((f) => JSON.parse(read('scenarios/' + f)));
@@ -20,9 +20,12 @@ export function build() {
     if (/<\/script/i.test(v) && k !== 'CSS') throw new Error(k + ' contains a closing script tag');
     if (k === 'CSS' && /<\/style/i.test(v)) throw new Error('CSS contains a closing style tag');
   }
-  let out = read('src/template.html');
-  for (const [k, v] of Object.entries(parts)) out = out.replace('{{' + k + '}}', () => v);
-  return out;
+  const template = read('src/template.html');
+  for (const k of Object.keys(parts)) {
+    if (template.split('{{' + k + '}}').length !== 2) throw new Error('template.html must hold {{' + k + '}} exactly once');
+  }
+  // one pass over the template, so text inside an inserted part is never taken for a placeholder
+  return template.replace(/\{\{(CSS|SCENARIOS|CORE|APP)\}\}/g, (m, k) => parts[k]);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

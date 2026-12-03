@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync, readdirSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, mkdtempSync, cpSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -15,6 +15,21 @@ const html = readFileSync(path.join(root, 'naughtadrill.html'), 'utf8').replace(
 
 test('naughtadrill.html is the current build of the sources', () => {
   assert.equal(html, build());
+});
+
+test('placeholder text inside a scenario is left alone by the build', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'naughtadrill-build-'));
+  cpSync(path.join(root, 'src'), path.join(dir, 'src'), { recursive: true });
+  cpSync(path.join(root, 'scenarios'), path.join(dir, 'scenarios'), { recursive: true });
+  const name = readdirSync(path.join(dir, 'scenarios')).find((f) => f.endsWith('.json'));
+  const sc = JSON.parse(readFileSync(path.join(dir, 'scenarios', name), 'utf8'));
+  sc.summary = 'Mentions {{CORE}} and {{APP}} in its text.';
+  writeFileSync(path.join(dir, 'scenarios', name), JSON.stringify(sc));
+  const out = build(dir);
+  const core = readFileSync(path.join(root, 'src', 'core.js'), 'utf8').replace(/\r\n/g, '\n').trim();
+  assert.equal(out.split(core).length, 2);
+  assert.ok(out.includes('Mentions {{CORE}} and {{APP}} in its text.'));
+  assert.equal(/\{\{(CSS|SCENARIOS)\}\}/.test(out), false);
 });
 
 test('the version is the same everywhere', () => {
@@ -99,6 +114,11 @@ test('verify.mjs accepts a sealed exercise, checks a recorded hash and rejects e
   const evBadPath = path.join(dir, 'evidence-bad.json');
   writeFileSync(evBadPath, JSON.stringify(evBad));
   assert.equal(cli(evBadPath).status, 1);
+  const fake = path.join(dir, 'fake-evidence.json');
+  writeFileSync(fake, JSON.stringify({ record: {}, sha256: D.sha256Hex(D.canonical({})) }));
+  const f = cli(fake);
+  assert.equal(f.status, 1);
+  assert.match(f.stdout, /not a NaughtaDrill file/);
 
   assert.equal(cli().status, 2);
   const junk = path.join(dir, 'junk.json');

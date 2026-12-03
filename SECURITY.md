@@ -29,3 +29,7 @@ The page has a content security policy that blocks every network request, uses
 no `innerHTML`, shows the report in a sandboxed frame without scripts, and
 rebuilds every imported file field by field. The design notes are in
 [docs/DESIGN.md](docs/DESIGN.md).
+
+`verify.mjs` runs the core from the `naughtadrill.html` next to it, so it is only
+as trustworthy as that file. Use the two files from the same release and check
+them against its `SHA256SUMS`.

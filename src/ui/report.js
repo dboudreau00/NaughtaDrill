@@ -103,7 +103,7 @@ async function verifyFile(file, out) {
           h('p', { class: 'muted' }, [D.typeLabel(s.meta.type), s.meta.date, s.seal ? 'sealed ' + D.fmtUtc(s.seal.at) : 'not sealed', s.scenario ? s.scenario.title : 'no scenario'].join(', ')),
           loadIndex().some((x) => x.id === s.id) ? null : btn('Add to my exercises', { icon: 'plus', onclick: () => { persist(s); toast('Added to this device'); } })),
         checksCard(checks.every((c) => c.ok) ? 'All checks passed' : 'Some checks failed', checks));
-    } else if (obj && isPlainEvidence(obj)) {
+    } else if (D.isEvidence(obj)) {
       let again = '';
       try { again = D.sha256Hex(D.canonical(obj.record)); } catch (e) { again = ''; }
       const ok = again === obj.sha256;
@@ -119,8 +119,6 @@ async function verifyFile(file, out) {
     out.append(checksCard('Could not read the file', [{ name: 'File', ok: false, detail: e instanceof SyntaxError ? 'It is not valid JSON.' : e.message }]));
   }
 }
-
-const isPlainEvidence = (o) => o.record && typeof o.record === 'object' && typeof o.sha256 === 'string';
 
 function verifyView() {
   const out = h('div', { class: 'stack', id: 'verify-out' });

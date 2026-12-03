@@ -624,6 +624,22 @@ console.log('Independent flows');
     assert.equal(await page.locator('dialog[open]').count(), 0);
   });
 
+  await step('a save that fails keeps the newer copy in this tab', async () => {
+    await page.getByRole('button', { name: 'NaughtaDrill, all exercises' }).click();
+    await page.getByRole('button', { name: 'Start blank' }).click();
+    await page.getByLabel('Exercise name').fill('Storage check');
+    await page.getByLabel('Scope', { exact: true }).fill('Saved while storage worked');
+    await page.getByRole('button', { name: 'NaughtaDrill, all exercises' }).click();
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('Storage is full', 'QuotaExceededError'); }; });
+    const row = page.locator('table.tbl tbody tr', { hasText: 'Storage check' });
+    await row.getByRole('button', { name: 'Open', exact: true }).click();
+    await page.getByLabel('Scope', { exact: true }).fill('Changed after storage filled up');
+    await page.getByRole('button', { name: 'NaughtaDrill, all exercises' }).click();
+    await page.locator('.toast.error', { hasText: 'not keeping autosave data' }).waitFor();
+    await row.getByRole('button', { name: 'Open', exact: true }).click();
+    assert.equal(await page.getByLabel('Scope', { exact: true }).inputValue(), 'Changed after storage filled up');
+  });
+
   await context.close();
 }
 
