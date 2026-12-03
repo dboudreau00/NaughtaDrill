@@ -85,8 +85,9 @@ const LS = (() => {
   let durable = true;
   return {
     get(k) {
-      try { const v = localStorage.getItem(k); if (v !== null) return v; } catch (e) { durable = false; }
-      return mem.has(k) ? mem.get(k) : null;
+      // a value kept here after a failed save is newer than anything left in localStorage
+      if (mem.has(k)) return mem.get(k);
+      try { return localStorage.getItem(k); } catch (e) { durable = false; return null; }
     },
     set(k, v) {
       try { localStorage.setItem(k, v); mem.delete(k); return true; } catch (e) { mem.set(k, v); durable = false; return false; }

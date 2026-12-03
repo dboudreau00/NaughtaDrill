@@ -180,6 +180,8 @@
     };
     const ident = (v, path, re) => {
       if (typeof v !== 'string' || !re.test(v)) { fail(path, 'must be lowercase letters, digits and hyphens'); return ''; }
+      // ids become object keys in a session, and the session importer refuses these keys
+      if (v === 'constructor' || v === 'prototype') { fail(path, 'cannot be "' + v + '"'); return ''; }
       return v;
     };
 
@@ -318,8 +320,13 @@
     if (s.clock.state === 'idle') throw new Error('Start the exercise first');
   }
 
-  function append(s, kind, fields, now) {
+  // operations call this before they change anything, so a full log never leaves a change unrecorded
+  function assertRoom(s) {
     if (s.log.length >= LIMITS.log) throw new Error('The log is full');
+  }
+
+  function append(s, kind, fields, now) {
+    assertRoom(s);
     const f = fields || {};
     const entry = { n: s.log.length + 1, t: iso(now), ms: elapsedMs(s, now), kind };
     if (f.text) entry.text = cleanText(f.text, LIMITS.text);
@@ -342,6 +349,7 @@
     assertEditable(s);
     if (s.clock.state !== 'idle') throw new Error('The exercise has already started');
     if (!s.meta.name.trim()) throw new Error('Name the exercise first');
+    assertRoom(s);
     s.clock.state = 'running';
     s.clock.runStartedAt = now;
     s.clock.startedAt = iso(now);
@@ -351,6 +359,7 @@
   function pauseExercise(s, now) {
     assertEditable(s);
     if (s.clock.state !== 'running') throw new Error('The exercise is not running');
+    assertRoom(s);
     s.clock.accumulatedMs = elapsedMs(s, now);
     s.clock.state = 'paused';
     s.clock.runStartedAt = null;
@@ -360,6 +369,7 @@
   function resumeExercise(s, now) {
     assertEditable(s);
     if (s.clock.state !== 'paused') throw new Error('The exercise is not paused');
+    assertRoom(s);
     s.clock.state = 'running';
     s.clock.runStartedAt = now;
     return append(s, 'clock', { text: 'Resumed' }, now);
@@ -368,6 +378,7 @@
   function endExercise(s, now) {
     assertEditable(s);
     if (s.clock.state !== 'running' && s.clock.state !== 'paused') throw new Error('The exercise is not in progress');
+    assertRoom(s);
     s.clock.accumulatedMs = elapsedMs(s, now);
     s.clock.state = 'ended';
     s.clock.runStartedAt = null;
@@ -379,6 +390,7 @@
     assertEditable(s);
     if (s.clock.state !== 'running') return null;
     if (countGap) return append(s, 'clock', { text: 'Page reopened, time counted' }, now);
+    assertRoom(s);
     const seen = Date.parse(s.updatedAt);
     s.clock.accumulatedMs = elapsedMs(s, Number.isFinite(seen) ? Math.min(seen, now) : now);
     s.clock.state = 'paused';
@@ -406,6 +418,7 @@
     if (s.clock.state !== 'running') throw new Error('Resume the exercise to release an inject');
     const inj = findInject(s, id);
     if (inj.state.status !== 'pending') throw new Error('That inject was already ' + inj.state.status);
+    assertRoom(s);
     inj.state.status = 'released';
     inj.state.releasedAt = iso(now);
     inj.state.ms = elapsedMs(s, now);
@@ -416,6 +429,7 @@
     assertLive(s);
     const inj = findInject(s, id);
     if (inj.state.status !== 'pending') throw new Error('That inject was already ' + inj.state.status);
+    assertRoom(s);
     inj.state.status = 'skipped';
     return append(s, 'inject', { text: inj.title, inject: id, status: 'skipped' }, now);
   }
@@ -426,7 +440,11 @@
     if (s.adhoc.length >= 50) throw new Error('Too many ad hoc injects');
     const title = cleanText(f.title, LIMITS.short).trim();
     if (!title) throw new Error('Give the inject a title');
-    const id = 'adhoc-' + (s.adhoc.length + 1);
+    assertRoom(s);
+    const used = new Set(injectList(s).map((x) => x.id));
+    let k = s.adhoc.length + 1;
+    while (used.has('adhoc-' + k)) k++;
+    const id = 'adhoc-' + k;
     const expect = (f.expect || []).map((t) => cleanText(t, 500).trim()).filter(Boolean).slice(0, 12);
     const inj = {
       id, adhoc: true, at: 0, clock: cleanText(f.clock || '', 40), phase: 'Ad hoc', title,
@@ -445,6 +463,7 @@
     const ex = inj.state.expect[idx];
     if (!ex) throw new Error('No such expected action');
     if (inj.state.status !== 'released') throw new Error('Release the inject before assessing it');
+    assertRoom(s);
     ex.status = status;
     ex.at = status === 'pending' ? '' : iso(now);
     ex.ms = status === 'pending' ? 0 : elapsedMs(s, now);
@@ -525,7 +544,10 @@
     assertEditable(s);
     if (!['participants', 'findings', 'actions'].includes(listName)) throw new Error('Unknown list');
     const i = s[listName].findIndex((x) => x.id === id);
-    if (i >= 0) s[listName].splice(i, 1);
+    if (i < 0) return;
+    s[listName].splice(i, 1);
+    // the next finding can take this id again, so actions must not keep pointing at it
+    if (listName === 'findings') for (const a of s.actions) if (a.finding === id) a.finding = '';
   }
 
   function verifyChain(s) {

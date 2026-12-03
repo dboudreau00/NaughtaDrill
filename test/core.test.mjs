@@ -406,6 +406,61 @@ test('import refuses prototype keys, wrong schemas, bad types and oversize text'
   assert.equal(D.sanitizeSession(kind).ok, false);
 });
 
+test('ids that the session importer refuses as keys are refused in a scenario', () => {
+  for (const bad of ['constructor', 'prototype']) {
+    const sc = JSON.parse(JSON.stringify(SC));
+    sc.injects[0].id = bad;
+    const v = D.validateScenario(sc);
+    assert.equal(v.ok, false, bad);
+    assert.match(v.errors.join('\n'), /injects\[0\]\.id: cannot be/);
+  }
+});
+
+test('ad hoc inject ids never take a scenario inject id', () => {
+  const sc = JSON.parse(JSON.stringify(SC));
+  sc.injects[1].id = 'adhoc-1';
+  const s = D.newSession({ scenario: D.validateScenario(sc).scenario, id: 'sess-0002', now: t0 });
+  s.meta.name = 'Ids';
+  D.startExercise(s, t0);
+  D.releaseInject(s, 'adhoc-1', t0 + min(1));
+  const a = D.addAdhocInject(s, { title: 'Phone call' }, t0 + min(2));
+  assert.equal(a.id, 'adhoc-2');
+  assert.equal(D.addAdhocInject(s, { title: 'Email' }, t0 + min(3)).id, 'adhoc-3');
+  assert.equal(new Set(D.injectList(s).map((x) => x.id)).size, D.injectList(s).length);
+});
+
+test('removing a finding unlinks the actions that pointed at it', () => {
+  const s = run();
+  const f = D.addFinding(s, { text: 'No out of band channel' });
+  const keep = D.addFinding(s, { text: 'Backups untested' });
+  const a = D.addAction(s, { text: 'Set up a channel', finding: f.id });
+  const b = D.addAction(s, { text: 'Test a restore', finding: keep.id });
+  D.removeItem(s, 'findings', keep.id);
+  assert.equal(b.finding, '');
+  assert.equal(a.finding, f.id);
+  const next = D.addFinding(s, { text: 'Unrelated' });
+  assert.equal(next.id, keep.id);
+  assert.equal(s.actions.filter((x) => x.finding === next.id).length, 0);
+});
+
+test('a full log refuses an operation without changing anything', () => {
+  const s = session();
+  D.startExercise(s, t0);
+  while (s.log.length < D.LIMITS.log) D.logEntry(s, 'note', { text: 'n' }, t0 + min(1));
+  const before = JSON.stringify(s);
+  const tries = [
+    () => D.releaseInject(s, 'i1', t0 + min(2)),
+    () => D.skipInject(s, 'i2', t0 + min(2)),
+    () => D.addAdhocInject(s, { title: 'Late' }, t0 + min(2)),
+    () => D.pauseExercise(s, t0 + min(2)),
+    () => D.endExercise(s, t0 + min(2))
+  ];
+  for (const f of tries) {
+    assert.throws(f, /The log is full/);
+    assert.equal(JSON.stringify(s), before);
+  }
+});
+
 test('slug and formatting helpers', () => {
   assert.equal(D.slug('Q4 Ransomware / Tabletop!'), 'q4-ransomware-tabletop');
   assert.equal(D.slug(String.fromCharCode(0x4e2d, 0x6587)), 'exercise');
