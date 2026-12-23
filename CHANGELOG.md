@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.0
 
 Easier to prepare, run and close an exercise, and sealed exercises verify across
 versions. The scenario, session and evidence formats are unchanged.
