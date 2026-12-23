@@ -443,6 +443,81 @@ test('removing a finding unlinks the actions that pointed at it', () => {
   assert.equal(s.actions.filter((x) => x.finding === next.id).length, 0);
 });
 
+test('a skipped inject can still be released, and the log keeps both', () => {
+  const s = session();
+  D.startExercise(s, t0);
+  D.skipInject(s, 'i1', t0 + min(1));
+  D.releaseInject(s, 'i1', t0 + min(2));
+  assert.equal(s.injects.i1.status, 'released');
+  assert.equal(s.injects.i1.ms, min(2));
+  assert.deepEqual(s.log.slice(1).map((e) => e.status), ['skipped', 'released']);
+  assert.throws(() => D.releaseInject(s, 'i1', t0 + min(3)), /already released/);
+  assert.throws(() => D.skipInject(s, 'i1', t0 + min(3)), /already released/);
+  assert.equal(D.verifyChain(s).ok, true);
+  assert.equal(D.sanitizeSession(JSON.parse(JSON.stringify(s))).ok, true);
+});
+
+test('findings and actions can be edited in place and keep their id and links', () => {
+  const s = run();
+  const f = D.addFinding(s, { text: 'No out of band chanel' });
+  const a = D.addAction(s, { text: 'Set up a channel', finding: f.id, priority: 'high' });
+  D.updateFinding(s, f.id, { text: '  No out of band channel ', kind: 'gap', category: 'communication', rootCause: 'Never asked' });
+  assert.deepEqual(s.findings[0], { id: f.id, kind: 'gap', category: 'communication', text: 'No out of band channel', rootCause: 'Never asked', inject: '' });
+  D.updateAction(s, a.id, { text: 'Set up and test a channel', owner: 'Ada', due: 'soon', priority: 'high', finding: f.id });
+  assert.deepEqual(s.actions[0], { id: a.id, text: 'Set up and test a channel', owner: 'Ada', due: '', priority: 'high', finding: f.id, status: 'open' });
+  const before = JSON.stringify(s);
+  assert.throws(() => D.updateFinding(s, f.id, { text: ' ' }), /Describe the finding/);
+  assert.throws(() => D.updateAction(s, a.id, { text: '' }), /Describe the action/);
+  assert.throws(() => D.updateFinding(s, 'f99', { text: 'x' }), /No such finding/);
+  assert.throws(() => D.updateAction(s, 'a99', { text: 'x' }), /No such action/);
+  assert.equal(JSON.stringify(s), before);
+  D.sealSession(s, {}, t0 + min(11));
+  assert.throws(() => D.updateFinding(s, f.id, { text: 'x' }), /sealed/);
+  assert.throws(() => D.updateAction(s, a.id, { text: 'x' }), /sealed/);
+});
+
+test('a removed item can be put back where it was, with its links', () => {
+  const s = run();
+  const f1 = D.addFinding(s, { text: 'One' });
+  const f2 = D.addFinding(s, { text: 'Two' });
+  const a = D.addAction(s, { text: 'Fix one', finding: f1.id });
+  const b = D.addAction(s, { text: 'Fix one again', finding: f1.id });
+  const before = JSON.stringify(s);
+  D.restoreItem(s, D.removeItem(s, 'findings', f1.id));
+  assert.equal(JSON.stringify(s), before);
+
+  const gone = D.removeItem(s, 'findings', f2.id);
+  const taken = D.addFinding(s, { text: 'Three' });
+  assert.equal(taken.id, f2.id);
+  const back = D.restoreItem(s, gone);
+  assert.notEqual(back.id, taken.id);
+  assert.equal(new Set(s.findings.map((x) => x.id)).size, 3);
+
+  const one = D.removeItem(s, 'findings', f1.id);
+  a.finding = taken.id;
+  D.restoreItem(s, one);
+  assert.deepEqual([a.finding, b.finding], [taken.id, f1.id]);
+
+  assert.equal(D.removeItem(s, 'findings', 'f99'), null);
+  assert.throws(() => D.removeItem(s, 'log', 'x'), /Unknown list/);
+  const last = D.removeItem(s, 'actions', b.id);
+  D.sealSession(s, {}, t0 + min(11));
+  assert.throws(() => D.restoreItem(s, last), /sealed/);
+});
+
+test('a pasted list of people is read from a spreadsheet or from commas', () => {
+  assert.deepEqual(D.parsePeople('Name\tRole\r\nAda Park\tIncident commander\tAda@example.org\r\n\r\nBo Lind\t\r\n'), [{ name: 'Ada Park', role: 'Incident commander' }, { name: 'Bo Lind', role: '' }]);
+  assert.deepEqual(D.parsePeople('Ada Park, Legal, privacy\nBo Lind; Communications\n  Cy  '), [{ name: 'Ada Park', role: 'Legal, privacy' }, { name: 'Bo Lind', role: 'Communications' }, { name: 'Cy', role: '' }]);
+  assert.deepEqual(D.parsePeople(''), []);
+});
+
+test('a new exercise takes the date it is given and ignores one that is not a date', () => {
+  const at = Date.UTC(2026, 11, 24, 1, 30);
+  assert.equal(D.newSession({ now: at, date: '2026-12-23' }).meta.date, '2026-12-23');
+  assert.equal(D.newSession({ now: at, date: 'today' }).meta.date, '2026-12-24');
+  assert.equal(D.cloneSetup(session(), { now: at, date: '2026-12-23' }).meta.date, '2026-12-23');
+});
+
 test('a full log refuses an operation without changing anything', () => {
   const s = session();
   D.startExercise(s, t0);

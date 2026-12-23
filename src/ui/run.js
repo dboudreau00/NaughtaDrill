@@ -6,13 +6,45 @@ let composerNoLink = false;
 let logFilter = 'all';
 let logAll = false;
 let composerBy = '';
+let composerDraft = '';
 let amending = 0;
 let amendDraft = '';
 let roomOn = false;
 let roomWin = null;
 let roomShow = '';
 let roomBlank = false;
+let lastId = '';
 
+// what is half typed or selected belongs to one exercise and never shows up in the next one
+function resetUi() {
+  focusId = '';
+  adhocOpen = false;
+  Object.assign(adhocDraft, { title: '', from: '', body: '', expect: '' });
+  composerTags.clear();
+  composerNoLink = false;
+  composerBy = '';
+  composerDraft = '';
+  logFilter = 'all';
+  logAll = false;
+  amending = 0;
+  amendDraft = '';
+  roomShow = '';
+  roomBlank = false;
+  resetDebrief();
+}
+
+function useSession(s) {
+  document.querySelectorAll('.toast.offer').forEach((t) => t.remove());
+  S = s;
+  fresh = false;
+  if (s && s.id !== lastId) {
+    resetUi();
+    lastId = s.id;
+  }
+  refreshRoom();
+}
+
+const roomWindowOpen = () => !!(roomWin && !roomWin.closed);
 const liveEdit = () => S.clock.state !== 'idle' && !S.seal;
 const running = () => S.clock.state === 'running' && !S.seal;
 
@@ -38,7 +70,35 @@ function releaseOne(id) {
     roomBlank = false;
     refreshRun();
     refreshRoom();
+    showFocused(true);
   }
+}
+
+// keeps the chosen inject in sight: its row in the list, and its text when the columns are stacked on a small screen
+function showFocused(jumpToText) {
+  const c = document.getElementById('run-center');
+  const row = document.querySelector('#run-left .inj.focus');
+  const list = document.querySelector('#run-left .injects');
+  if (!c) return;
+  c.scrollTop = 0;
+  if (row && list) {
+    const box = list.scrollHeight > list.clientHeight + 1 ? list : document.getElementById('run-left');
+    const r = row.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    if (box.scrollHeight > box.clientHeight + 1) {
+      // the heading of the column stays put above the rows
+      const top = b.top + (box === list ? 0 : box.querySelector('.col-head').offsetHeight) + 8;
+      if (r.top < top) box.scrollTop -= top - r.top;
+      else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom + 8;
+    }
+  }
+  if (jumpToText && window.innerWidth <= 860) window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 60);
+}
+
+function toggleBlank() {
+  roomBlank = !roomBlank;
+  refreshRoom();
+  refreshRun();
 }
 
 function releaseNext() {
@@ -61,23 +121,45 @@ function pxBar() {
   const done = list.filter((i) => i.state.status === 'released' || i.state.status === 'skipped').length;
   const live = S.clock.state === 'running' || S.clock.state === 'paused';
   const cells = list.map((i, n) => h('i', { class: n < done ? 'on' : n === done && live ? 'due' : '' }));
-  return h('div', { class: 'pxbar' }, h('div', { class: 'pxbar-cells', role: 'img', 'aria-label': done + ' of ' + list.length + ' injects' }, cells),
+  return h('div', { class: 'pxbar' }, h('div', { class: 'pxbar-cells', 'aria-hidden': 'true' }, cells),
     h('span', { class: 'pxbar-n mono' }, done + ' of ' + list.length + ' injects'));
+}
+
+function nextUp() {
+  const n = D.injectList(S).find((x) => !x.adhoc && x.state.status === 'pending');
+  if (!n) return null;
+  const left = n.at * 60000 - elapsed();
+  const late = Math.floor(-left / 60000);
+  return { title: n.title, due: left <= 0, when: left > 0 ? 'Next in ' + D.fmtElapsed(left + 999) : late < 1 ? 'Due now' : 'Due ' + late + ' min ago' };
+}
+
+function fillNext(el) {
+  const n = nextUp();
+  const key = n ? n.when + n.title : '';
+  if (el.dataset.key === key && el.childNodes.length) return;
+  el.dataset.key = key;
+  el.className = 'nextup' + (n && n.due ? ' due' : '');
+  put(el, n ? [h('span', { class: 'nextup-w mono' }, n.when), h('span', { class: 'nextup-t', title: n.title }, n.title)] : null);
 }
 
 function runBar() {
   const st = S.clock.state;
-  const live = st === 'running' || st === 'paused';
+  const live = (st === 'running' || st === 'paused') && !S.seal;
+  const next = h('div', { id: 'next-up' });
+  if (live && S.scenario) fillNext(next);
   return h('div', { class: 'runbar', id: 'runbar' },
     h('span', { class: 'chip state ' + statusOf(S) }, statusText(statusOf(S))),
     h('span', { class: 'big-clock mono', 'data-clock': '' }, D.fmtElapsed(elapsed())),
-    S.scenario ? pxBar() : null,
+    live && S.scenario ? btn('Release next', { kind: 'primary', icon: 'play', disabled: !running() || !D.injectList(S).some((x) => x.state.status === 'pending'), onclick: releaseNext, title: 'Release the next inject (N)', kbd: 'N' }) : null,
     !S.seal && st === 'running' ? btn('Pause', { icon: 'pause', onclick: pauseNow, title: 'Pause (Space)', kbd: 'Space' }) : null,
     !S.seal && st === 'paused' ? btn('Resume', { kind: 'primary', icon: 'play', onclick: resumeNow, title: 'Resume (Space)', kbd: 'Space' }) : null,
-    !S.seal && live ? btn('End exercise', { kind: 'danger', icon: 'stop', onclick: endNow }) : btn('Debrief', { kind: 'primary', onclick: () => go('debrief') }),
-    h('span', { class: 'spacer' }),
+    S.scenario ? pxBar() : null,
+    next,
     btn('Room view', { icon: 'screen', onclick: openRoom, title: 'Full screen display for the room (R)', kbd: 'R' }),
-    btn('Second screen', { icon: 'screen', kind: 'ghost', onclick: openRoomWindow, title: 'Open the display in its own window' }));
+    roomWindowOpen()
+      ? btn(roomBlank ? 'Unblank screen' : 'Blank screen', { icon: roomBlank ? 'eye' : 'x', onclick: toggleBlank, title: 'Hide or show the inject on the second screen (B)', kbd: 'B' })
+      : btn('Second screen', { id: 'btn-window', icon: 'window', kind: 'ghost', onclick: openRoomWindow, title: 'Open the display in its own window' }),
+    live ? btn('End exercise', { id: 'btn-end', kind: 'danger', icon: 'stop', onclick: endNow }) : btn('Debrief', { kind: 'primary', onclick: () => go('debrief') }));
 }
 
 function statusIcon(st, due) {
@@ -90,7 +172,7 @@ function injectItem(inj, due, focus) {
   const st = inj.state.status;
   return h('li', null, h('button', {
     type: 'button', class: 'inj ' + st + (due ? ' due' : '') + (inj.id === focus ? ' focus' : ''), 'aria-current': inj.id === focus ? 'true' : null,
-    onclick: () => { focusId = inj.id; refreshRun(); }
+    onclick: () => { focusId = inj.id; refreshRun(); showFocused(true); }
   },
   h('span', { class: 'inj-state' }, statusIcon(st, due)),
   h('span', { class: 'inj-main' }, h('span', { class: 'inj-title' }, inj.title), h('span', { class: 'inj-sub' }, [inj.clock, inj.phase].filter(Boolean).join(' / '))),
@@ -120,6 +202,7 @@ function releaseAdhoc() {
     roomBlank = false;
     refreshRun();
     refreshRoom();
+    showFocused(true);
   }
 }
 
@@ -127,14 +210,11 @@ function fillLeft(el) {
   const list = D.injectList(S);
   const due = new Set(dueIds());
   const focus = currentFocusId();
-  const next = list.find((x) => x.state.status === 'pending');
   put(el,
-    h('div', { class: 'col-head' }, h('h2', null, 'Injects'), h('span', { class: 'muted small' }, list.filter((x) => x.state.status === 'released').length + ' of ' + list.length + ' released')),
-    h('div', { class: 'col-actions' },
-      btn('Release next', { kind: 'primary', icon: 'play', disabled: !running() || !next, onclick: releaseNext, title: 'Release the next inject (N)', kbd: 'N' }),
-      btn('Add inject', { icon: 'plus', disabled: !running(), title: 'Put your own prompt in front of the room', onclick: () => { adhocOpen = !adhocOpen; refreshRun(); } })),
+    h('div', { class: 'col-head' }, h('h2', null, 'Injects'),
+      btn('Add inject', { kind: S.scenario ? 'sm' : adhocOpen ? '' : 'primary', icon: 'plus', disabled: !running(), title: 'Put your own prompt in front of the room', onclick: () => { adhocOpen = !adhocOpen; refreshRun(); if (adhocOpen) document.querySelector('.adhoc input').focus(); } })),
     adhocOpen ? adhocForm() : null,
-    list.length ? h('ol', { class: 'injects' }, list.map((x) => injectItem(x, due.has(x.id), focus))) : h('p', { class: 'muted pad' }, 'No injects. Use Add inject to put a prompt in front of the room.'));
+    list.length ? h('ol', { class: 'injects' }, list.map((x) => injectItem(x, due.has(x.id), focus))) : adhocOpen ? null : h('p', { class: 'muted pad' }, 'No injects. Use Add inject to put a prompt in front of the room.'));
 }
 
 function seg(inj, i, x, enabled) {
@@ -147,7 +227,7 @@ function seg(inj, i, x, enabled) {
 
 function stateChip(inj) {
   const st = inj.state.status;
-  if (st === 'released') return chip('Released ' + D.fmtElapsed(inj.state.ms), 'state running');
+  if (st === 'released') return chip('Released ' + D.fmtElapsed(inj.state.ms), 'released');
   if (st === 'skipped') return chip('Skipped', 'state setup');
   return chip('Not released', 'state setup');
 }
@@ -160,16 +240,19 @@ function fillCenter(el) {
     return;
   }
   const st = inj.state.status;
+  const onScreen = roomWindowOpen() && !roomBlank && (roomCurrent() || {}).id === inj.id;
   const nodes = [h('article', { class: 'card spot' },
-    h('div', { class: 'chips' }, inj.phase ? chip(inj.phase) : null, inj.clock ? chip(inj.clock, 'clock') : null, stateChip(inj)),
+    h('div', { class: 'card-head' },
+      h('div', { class: 'chips' }, inj.phase ? chip(inj.phase) : null, inj.clock ? chip(inj.clock) : null, stateChip(inj)),
+      st !== 'released' ? null : onScreen ? chip('On the second screen', 'released')
+        : btn('Show on room screen', { kind: 'sm', icon: 'screen', onclick: () => { roomShow = inj.id; roomBlank = false; refreshRoom(); if (!roomOn && !roomWindowOpen()) openRoom(); else refreshRun(); } })),
     h('h2', { class: 'inj-h' }, inj.title),
     inj.from ? h('p', { class: 'muted' }, 'From ' + inj.from) : null,
     h('div', { class: 'body' }, paras(inj.body)),
     inj.roles.length ? h('div', { class: 'chips' }, h('span', { class: 'lbl' }, 'Responders'), inj.roles.map((r) => chip(roleName(r), 'role'))) : null,
-    h('div', { class: 'rowline' },
-      st === 'pending' ? btn('Release', { kind: 'primary', icon: 'play', disabled: !running(), onclick: () => releaseOne(inj.id) }) : null,
-      st === 'pending' ? btn('Skip', { icon: 'skip', disabled: !liveEdit(), onclick: () => skipOne(inj.id) }) : null,
-      st === 'released' ? btn('Show on room screen', { icon: 'screen', onclick: () => { roomShow = inj.id; roomBlank = false; refreshRoom(); if (!roomOn && !(roomWin && !roomWin.closed)) openRoom(); } }) : null))];
+    st === 'released' ? null : h('div', { class: 'rowline' },
+      btn(st === 'skipped' ? 'Release after all' : 'Release', { kind: 'primary', icon: 'play', disabled: !running(), onclick: () => releaseOne(inj.id) }),
+      st === 'pending' ? btn('Skip', { icon: 'skip', disabled: !liveEdit(), onclick: () => skipOne(inj.id) }) : null))];
 
   if (inj.questions.length || inj.notes || inj.tags.length) {
     nodes.push(h('article', { class: 'card fac' },
@@ -213,6 +296,7 @@ function submitLog(kind) {
   const by = document.getElementById('composer-by').value;
   if (act(() => D.logEntry(S, kind, { text: ta.value, by, tags: Array.from(composerTags), inject: linkedInject() }, now()))) {
     ta.value = '';
+    composerDraft = '';
     composerTags.clear();
     document.querySelectorAll('#composer .tagb').forEach((b) => b.setAttribute('aria-pressed', 'false'));
     refreshRun();
@@ -221,7 +305,9 @@ function submitLog(kind) {
 }
 
 function composerView() {
-  const ta = h('textarea', { id: 'composer-text', rows: 3, maxlength: 2000, placeholder: 'What was decided or noted?', 'aria-label': 'Log entry' });
+  const ta = h('textarea', { id: 'composer-text', rows: 3, maxlength: 2000, placeholder: 'What was decided or noted? Ctrl+Enter logs a decision.', 'aria-label': 'Log entry' });
+  ta.value = composerDraft;
+  ta.addEventListener('input', () => { composerDraft = ta.value; });
   ta.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); submitLog('decision'); }
   });
@@ -262,9 +348,9 @@ function amendForm(en) {
     btn('Save correction', { kind: 'primary sm', onclick: () => { if (act(() => D.amendEntry(S, en.n, amendDraft, now()))) { amending = 0; amendDraft = ''; refreshRun(); } } })));
 }
 
-function logItem(en) {
+function logItem(en, readOnly) {
   const amendedBy = S.log.find((x) => x.kind === 'amend' && x.ref === en.n);
-  const canAmend = (en.kind === 'decision' || en.kind === 'note') && liveEdit();
+  const canAmend = !readOnly && (en.kind === 'decision' || en.kind === 'note') && liveEdit();
   return h('li', { class: 'log-i ' + en.kind },
     h('span', { class: 'log-t mono' }, D.fmtElapsed(en.ms), h('span', { class: 'log-n' }, '#' + en.n)),
     h('div', { class: 'log-b' },
@@ -272,10 +358,10 @@ function logItem(en) {
         h('span', { class: 'kind' }, KIND_LABEL[en.kind] || en.kind),
         en.by ? h('span', { class: 'muted' }, en.by) : null,
         (en.tags || []).map((t) => chip(D.tagLabel(t), 'tag')),
-        en.inject ? h('span', { class: 'muted small' }, 're ' + injectTitle(en.inject)) : null),
+        en.inject && en.kind !== 'inject' ? h('span', { class: 'muted small' }, 're ' + injectTitle(en.inject)) : null),
       h('p', { class: 'log-x' }, logText(en)),
       amendedBy ? h('p', { class: 'muted small' }, 'Corrected in #' + amendedBy.n) : null,
-      canAmend ? (amending === en.n ? amendForm(en) : btn('Correct', { kind: 'ghost sm', onclick: () => { amending = en.n; amendDraft = ''; refreshRun(); } })) : null));
+      canAmend ? (amending === en.n ? amendForm(en) : btn('Add correction', { kind: 'ghost sm', onclick: () => { amending = en.n; amendDraft = ''; refreshRun(); const ta = document.querySelector('.amend textarea'); if (ta) ta.focus(); } })) : null));
 }
 
 function fillLog(el) {
@@ -287,12 +373,17 @@ function fillLog(el) {
   }, l));
   put(el,
     h('div', { class: 'col-head' }, h('h2', null, 'Timeline'), h('div', { class: 'chips' }, filters)),
-    entries.length ? h('ol', { class: 'log' }, shown.map(logItem)) : h('p', { class: 'muted pad' }, 'Nothing logged yet.'),
+    entries.length ? h('ol', { class: 'log' }, shown.map((en) => logItem(en))) : h('p', { class: 'muted pad' }, 'Nothing logged yet.'),
     entries.length > shown.length ? btn('Show all ' + entries.length + ' entries', { kind: 'ghost', onclick: () => { logAll = true; refreshRun(); } }) : null);
 }
 
 function refreshRun() {
-  if (view !== 'run' || !S) return;
+  if (view === 'run' && S) keepFocus(redrawRun);
+}
+
+function redrawRun() {
+  // what is drawn now is up to date, so the next tick has no reason to replace the buttons under a click
+  lastDue = dueIds().join();
   const bar = document.getElementById('runbar');
   if (bar) bar.replaceWith(runBar());
   const l = document.getElementById('run-left');
@@ -321,10 +412,18 @@ function runView() {
   return h('div', { class: 'runwrap' }, runBar(), h('div', { class: 'run' }, left, center, right));
 }
 
-function renderRoom(root) {
+function roomCurrent() {
   const list = D.injectList(S).filter((x) => x.state.status === 'released');
-  const latest = list.slice().sort((a, b) => String(b.state.releasedAt).localeCompare(String(a.state.releasedAt)))[0] || null;
-  const cur = roomBlank ? null : (list.find((x) => x.id === roomShow) || latest);
+  return list.find((x) => x.id === roomShow) || list.slice().sort((a, b) => String(b.state.releasedAt).localeCompare(String(a.state.releasedAt)))[0] || null;
+}
+
+function renderRoom(root) {
+  if (!S) {
+    put(root, h('div', { class: 'room-main idle' }, h('h1', null, 'No exercise open')));
+    return;
+  }
+  const list = D.injectList(S).filter((x) => x.state.status === 'released');
+  const cur = roomBlank ? null : roomCurrent();
   const st = S.clock.state;
   const stateText = S.seal ? 'Sealed' : st === 'running' ? 'Running' : st === 'paused' ? 'Paused' : st === 'ended' ? 'Ended' : 'Not started';
   put(root,
@@ -345,7 +444,7 @@ function renderRoom(root) {
 function refreshRoom() {
   const body = document.getElementById('room-body');
   if (roomOn && body && S) renderRoom(body);
-  if (roomWin && !roomWin.closed && S) {
+  if (roomWindowOpen()) {
     const r = roomWin.document.getElementById('room-root');
     if (r) renderRoom(r);
   }
@@ -382,4 +481,5 @@ function openRoomWindow() {
   w.document.close();
   roomWin = w;
   renderRoom(w.document.getElementById('room-root'));
+  refreshRun();
 }

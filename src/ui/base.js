@@ -2,6 +2,8 @@ const D = window.NaughtaDrill;
 const NS = 'http://www.w3.org/2000/svg';
 const now = () => Date.now();
 let S = null;
+// a new exercise is not saved until something in it changes
+let fresh = false;
 let view = 'home';
 let theme = 'dark';
 
@@ -49,6 +51,9 @@ const ICONS = {
   copy: 'M8 8h11v12H8zM5 16V4h11',
   clock: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 8v4.5l3 2',
   print: 'M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z',
+  window: 'M4 8h11v11H4zM9 8V4h11v11h-5',
+  eye: 'M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',
+  edit: 'M4 20l1-4L16 5l3 3L8 19zM13.5 7.5l3 3',
   repeat: 'M17 2l3 3-3 3M4 11V9a4 4 0 014-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 01-4 4H4'
 };
 const FILLED = new Set(['play', 'pause', 'stop', 'skip']);
@@ -69,7 +74,7 @@ function icon(name, size) {
 function btn(label, o) {
   const x = o || {};
   return h('button', {
-    type: 'button', class: 'btn' + (x.kind ? ' ' + x.kind : ''), id: x.id, title: x.title, disabled: x.disabled, onclick: x.onclick,
+    type: 'button', class: 'btn' + (x.kind ? ' ' + x.kind : ''), id: x.id, title: x.title || (label ? null : x.label), disabled: x.disabled, onclick: x.onclick,
     'aria-label': x.label, 'aria-pressed': x.pressed
   }, x.icon ? icon(x.icon) : null, label ? h('span', null, label) : null, x.kbd ? h('kbd', { 'aria-hidden': 'true' }, x.kbd) : null);
 }
@@ -135,18 +140,20 @@ function removeSession(id) {
 let saveTimer = 0;
 function touch() {
   if (!S || S.seal) return;
+  fresh = false;
   S.updatedAt = new Date().toISOString();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => persist(S), 250);
 }
 function saveNow() {
   clearTimeout(saveTimer);
-  if (S) persist(S);
+  if (S && !fresh) persist(S);
 }
 
 function act(fn) {
   try {
     const r = fn();
+    fresh = false;
     saveNow();
     return r === undefined ? true : r;
   } catch (e) {
@@ -155,17 +162,76 @@ function act(fn) {
   }
 }
 
-function toast(msg, kind) {
+function toast(msg, kind, action) {
   const box = document.getElementById('toasts');
   if (!box) return;
-  const t = h('div', { class: 'toast ' + (kind || ''), role: kind === 'error' ? 'alert' : 'status' }, msg);
+  const plain = !kind && !action;
+  if (plain) box.querySelectorAll('.toast.plain').forEach((x) => x.remove());
+  const t = h('div', { class: 'toast ' + (kind || '') + (action ? 'offer' : plain ? 'plain' : ''), role: kind === 'error' ? 'alert' : 'status' }, h('span', null, msg),
+    action ? btn(action.label, { kind: 'sm', onclick: () => { t.remove(); action.fn(); } }) : null);
   box.append(t);
-  setTimeout(() => t.remove(), kind === 'error' ? 7000 : 3200);
+  setTimeout(() => t.remove(), action ? 10000 : kind === 'error' ? 7000 : 3200);
 }
 
-function openDialog(title, content, buttons) {
+// back is called only while the same exercise is open and can still take the item
+function offerUndo(msg, back) {
+  const s = S;
+  toast(msg, '', { label: 'Undo', fn: () => {
+    if (S !== s || s.seal) { toast('That exercise can no longer take it back.', 'error'); return; }
+    if (act(back)) rerender();
+  } });
+}
+
+function removeListed(listName, id, msg) {
+  const gone = act(() => D.removeItem(S, listName, id));
+  if (!gone || !gone.item) return;
+  rerender();
+  offerUndo(msg, () => D.restoreItem(S, gone));
+}
+
+function removeRow(list, i, msg, allowed) {
+  const item = list.splice(i, 1)[0];
+  touch();
+  rerender();
+  offerUndo(msg, () => {
+    if (allowed && !allowed()) throw new Error('The objectives are locked since the start');
+    list.splice(Math.min(i, list.length), 0, item);
+  });
+}
+
+const FOCUSABLE = 'button:not([disabled]), input:not([disabled]):not([type=file]), select:not([disabled]), textarea:not([disabled]), summary';
+
+function focusKey(el) {
+  const g = el.closest('[role=group]');
+  return [el.tagName, g ? g.getAttribute('aria-label') : '', el.getAttribute('aria-label') || (el.labels && el.labels[0] ? el.labels[0].textContent : el.textContent)].join('|');
+}
+
+// Redrawing a panel replaces its controls. Someone using the keyboard keeps their place: the same control, or the one
+// that took its position. After a mouse click focus is let go, so that Space still means pause and not "click it again".
+function keepFocus(redraw) {
+  const el = document.activeElement;
+  const box = el && el !== document.body && el.matches(':focus-visible') ? el.closest('#runbar, #run-left, #run-center, #run-log, #composer, section[id], #main') : null;
+  if (!box) { redraw(); return; }
+  const inBox = (b) => Array.from(b.querySelectorAll(FOCUSABLE));
+  const all = inBox(box);
+  const at = all.indexOf(el);
+  const key = focusKey(el);
+  const nth = all.filter((x, i) => i < at && focusKey(x) === key).length;
+  const caret = el.tagName === 'TEXTAREA' ? [el.selectionStart, el.selectionEnd] : null;
+  redraw();
+  if (at < 0 || el.isConnected) return;
+  const again = document.getElementById(box.id);
+  if (!again) return;
+  const list = inBox(again);
+  const to = list.filter((x) => focusKey(x) === key)[nth] || list[Math.min(at, list.length - 1)];
+  if (!to) return;
+  to.focus({ preventScroll: true });
+  if (caret && to.tagName === 'TEXTAREA') to.setSelectionRange(caret[0], caret[1]);
+}
+
+function openDialog(title, content, buttons, o) {
   return new Promise((resolve) => {
-    const dlg = h('dialog', { class: 'dlg', 'aria-label': title });
+    const dlg = h('dialog', { class: 'dlg' + (o && o.wide ? ' wide' : ''), 'aria-label': title });
     let done = false;
     const close = (v) => {
       if (done) return;
@@ -177,7 +243,7 @@ function openDialog(title, content, buttons) {
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(null); });
     dlg.append(
       h('h2', null, title),
-      h('div', { class: 'dlg-body' }, content),
+      h('div', { class: 'dlg-body', tabindex: o && o.wide ? '0' : null }, content),
       h('div', { class: 'dlg-actions' }, buttons.map((b) => btn(b.label, { kind: b.kind, onclick: () => close(typeof b.value === 'function' ? b.value() : b.value) })))
     );
     document.body.append(dlg);
@@ -227,6 +293,29 @@ async function readFile(file, max) {
 const locked = () => !!(S && S.seal);
 const elapsed = () => (S ? D.elapsedMs(S, now()) : 0);
 
+// the day on the wall, not the day in UTC
+function today() {
+  const d = new Date(now());
+  const two = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+}
+
+function jump(v, sel) {
+  if (view !== v) go(v);
+  const el = document.querySelector(sel);
+  if (!el) return;
+  el.scrollIntoView({ block: 'center' });
+  const f = el.matches(FOCUSABLE) ? el : el.querySelector(FOCUSABLE);
+  if (f) f.focus({ preventScroll: true });
+}
+
+// items are [text, done, view, selector]; an open item is a link to the place that settles it
+function checklist(items) {
+  return h('ul', { class: 'ready' }, items.map(([text, ok, v, sel]) => h('li', { class: ok ? 'ok' : 'todo' }, icon(ok ? 'check' : 'circle', 14),
+    h('span', { class: 'sr' }, ok ? 'Done:' : 'Open:'),
+    ok || !sel || locked() ? h('span', null, text) : h('button', { type: 'button', class: 'linkb', onclick: () => jump(v, sel) }, text))));
+}
+
 function field(label, control, hint, cls) {
   return h('label', { class: 'field' + (cls ? ' ' + cls : '') }, h('span', { class: 'lbl' }, label), control, hint ? h('span', { class: 'hint' }, hint) : null);
 }
@@ -234,7 +323,7 @@ function field(label, control, hint, cls) {
 function input(obj, key, o) {
   const x = o || {};
   const el = h('input', {
-    type: x.type || 'text', maxlength: x.max || 200, placeholder: x.placeholder, disabled: x.disabled, list: x.list, 'aria-label': x.label, class: x.class, inputmode: x.inputmode
+    type: x.type || 'text', maxlength: x.max || 200, placeholder: x.placeholder, disabled: x.disabled, list: x.list, 'aria-label': x.label, class: x.class, inputmode: x.inputmode, id: x.id
   });
   el.value = obj[key] == null ? '' : obj[key];
   el.addEventListener('input', () => {
@@ -252,6 +341,26 @@ function area(obj, key, o) {
   el.addEventListener('input', () => {
     obj[key] = D.cleanText(el.value, x.max || 4000);
     touch();
+  });
+  return el;
+}
+
+function fit(el) {
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + el.offsetHeight - el.clientHeight + 'px';
+}
+
+// one line of text that wraps instead of hiding its end
+function line(obj, key, o) {
+  const x = o || {};
+  const el = h('textarea', { rows: 1, class: 'line', maxlength: x.max || 400, disabled: x.disabled, 'aria-label': x.label });
+  el.value = obj[key] == null ? '' : obj[key];
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+  el.addEventListener('input', () => {
+    if (/[\r\n]/.test(el.value)) el.value = el.value.replace(/\s*[\r\n]+\s*/g, ' ');
+    obj[key] = D.cleanText(el.value, x.max || 400);
+    touch();
+    fit(el);
   });
   return el;
 }
