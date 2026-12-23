@@ -6,6 +6,7 @@
   'use strict';
 
   const VERSION = '2.0.1';
+  const TOOL = 'naughtadrill ';
   const SCENARIO_SCHEMA = 'naughtadrill.scenario/1';
   const SESSION_SCHEMA = 'naughtadrill.session/1';
   const EVIDENCE_SCHEMA = 'naughtadrill.evidence/1';
@@ -676,7 +677,7 @@
     if (o.includeNames) participants.names = present.map((p) => p.name);
     const rec = {
       schema: EVIDENCE_SCHEMA,
-      tool: { name: 'naughtadrill', version: VERSION },
+      tool: { name: 'naughtadrill', version: o.version || VERSION },
       exercise: {
         id: s.id,
         name: s.meta.name,
@@ -723,6 +724,8 @@
     if (s.clock.state !== 'ended') throw new Error('End the exercise before sealing it');
     const includeNames = !!(opts && opts.includeNames);
     const sealedAt = iso(now);
+    // the record names the version that sealed it, and a later version has to rebuild that same record
+    s.tool = TOOL + VERSION;
     const record = buildEvidence(s, { includeNames, sealedAt });
     const sha256 = sha256Hex(canonical(record));
     s.seal = { at: sealedAt, includeNames, head: chainHead(s), recordHash: sha256 };
@@ -730,9 +733,20 @@
     return { record, sha256 };
   }
 
+  // Up to 2.0.1 the exercise kept only the version that created it, which can differ from the one that sealed it
+  const OLD_SEALERS = ['0.1.0', '2.0.0', '2.0.1'];
+
+  // the record as it was sealed, or as the file would make it now when nothing matches the seal
+  function sealedRecord(s) {
+    const own = s.tool.startsWith(TOOL) ? s.tool.slice(TOOL.length) : VERSION;
+    const make = (version) => buildEvidence(s, { includeNames: s.seal.includeNames, sealedAt: s.seal.at, version });
+    const hit = [own].concat(OLD_SEALERS).find((v) => sha256Hex(canonical(make(v))) === s.seal.recordHash);
+    return make(hit || own);
+  }
+
   function evidenceFile(s) {
     if (!s.seal) return '';
-    const record = buildEvidence(s, { includeNames: s.seal.includeNames, sealedAt: s.seal.at });
+    const record = sealedRecord(s);
     return JSON.stringify({ record, sha256: sha256Hex(canonical(record)) }, null, 2) + '\n';
   }
 
@@ -760,7 +774,7 @@
     }
     if (s.seal) {
       let again = '';
-      try { again = sha256Hex(canonical(buildEvidence(s, { includeNames: s.seal.includeNames, sealedAt: s.seal.at }))); } catch (e) { again = ''; }
+      try { again = sha256Hex(canonical(sealedRecord(s))); } catch (e) { again = ''; }
       add('Evidence record', again === s.seal.recordHash, again === s.seal.recordHash ? 'sha256 ' + again.slice(0, 16) : 'the exercise was changed after it was sealed');
       add('Log head at seal', s.seal.head === chainHead(s), s.seal.head === chainHead(s) ? '' : 'entries were added or removed after the seal');
     } else {

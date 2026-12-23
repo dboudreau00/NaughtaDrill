@@ -60,6 +60,7 @@ Sealing needs an ended exercise. It builds the evidence record:
 
 | Section | Content |
 |---|---|
+| `tool` | the name and version of the tool that sealed it |
 | `exercise` | id, name, type, date, start, end, elapsed minutes, scope, limitations, location |
 | `plans` | name and version of each plan exercised |
 | `scenario` | id, version, title, the SHA-256 of the pack, and whether it was a custom pack |
@@ -88,6 +89,10 @@ detectable, since the record itself holds only counts of some of them.
 | Evidence record | Rebuilding the record from the file gives the recorded hash |
 | Log head at seal | The log still ends where it ended when sealed |
 | Matches the hash you recorded | The hash you supply equals the record hash or the log head (optional) |
+
+The record names the version that sealed it, so a later version rebuilds it with
+that version and not its own. Verify with the same release or a newer one: 2.0.1
+and earlier only accept exercise files sealed by exactly their own version.
 
 A draft that was never sealed fails the last two seal checks by design.
 

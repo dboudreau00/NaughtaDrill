@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
 import { readZip } from './zip-read.mjs';
 
 const require = createRequire(import.meta.url);
@@ -250,6 +251,36 @@ test('sealing needs an ended exercise, freezes everything and is verifiable', ()
   const added = JSON.parse(JSON.stringify(s));
   added.actions.push({ id: 'a2', text: 'Sneaked in', owner: '', due: '', priority: 'low', finding: '', status: 'open' });
   assert.equal(D.verifySession(added).ok, false);
+});
+
+test('files sealed by every earlier release still verify, and edits to them are still found', () => {
+  const dir = new URL('./fixtures/', import.meta.url);
+  const files = readdirSync(dir).filter((f) => f.startsWith('sealed-'));
+  assert.equal(files.length, 4);
+  for (const f of files) {
+    const load = () => D.sanitizeSession(JSON.parse(readFileSync(new URL(f, dir), 'utf8'))).session;
+    const s = load();
+    assert.equal(D.verifySession(s).ok, true, f);
+    assert.equal(JSON.parse(D.evidenceFile(s)).sha256, s.seal.recordHash, f);
+    for (const change of [(x) => { x.findings[0].text = 'No gaps'; }, (x) => { x.tool = 'naughtadrill 9.9.9'; }, (x) => { x.result.outcome = 'met'; }]) {
+      const bad = load();
+      change(bad);
+      assert.equal(D.verifySession(bad).ok, false, f);
+    }
+  }
+});
+
+test('an exercise sealed by another version than the one that made it keeps the sealing version', () => {
+  const s = run();
+  s.tool = 'naughtadrill 2.0.1';
+  const { record } = D.sealSession(s, {}, t0 + min(11));
+  assert.equal(record.tool.version, D.VERSION);
+  assert.equal(s.tool, 'naughtadrill ' + D.VERSION);
+  // what a later release sees: the version comes from the file, not from the code that checks it
+  s.tool = 'naughtadrill 99.0.0';
+  const later = D.buildEvidence(s, { sealedAt: s.seal.at, version: '99.0.0' });
+  s.seal.recordHash = D.sha256Hex(D.canonical(later));
+  assert.equal(D.verifySession(s).ok, true);
 });
 
 test('a hash recorded elsewhere is compared with the record hash and the log head', () => {

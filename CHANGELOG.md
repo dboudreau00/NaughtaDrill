@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-Easier to prepare, run and close an exercise. The scenario, session and evidence
-formats are unchanged, and files work in both directions with 2.0.1.
+Easier to prepare, run and close an exercise, and sealed exercises verify across
+versions. The scenario, session and evidence formats are unchanged.
 
 Before the exercise
 
@@ -34,6 +34,10 @@ After the exercise
 
 Fixes
 
+- An exercise sealed by an earlier version verifies again. Every release up to
+  2.0.1 reported exercise files sealed by any other version as changed. This
+  version accepts files from all of them, and later versions will accept its own.
+  An exercise sealed here still needs this version or a newer one to verify it.
 - Text typed but not yet logged or added is kept when you change tabs, and no
   longer shows up in the next exercise you open.
 - Run again starts at the first inject, not at the one last looked at.
