@@ -10,9 +10,35 @@ const BUILTIN = (() => {
 })();
 
 function createExercise(sc, custom) {
-  S = D.newSession({ scenario: sc, custom: !!custom, now: now() });
-  persist(S);
+  useSession(D.newSession({ scenario: sc, custom: !!custom, now: now(), date: today() }));
+  fresh = true;
   go('setup');
+}
+
+// the whole pack, for the facilitator to read before the day
+function scenarioGuide(sc) {
+  const label = (t) => h('div', { class: 'lbl' }, t);
+  const bullets = (xs) => h('ul', null, xs.map((x) => h('li', null, x)));
+  return h('div', { class: 'guide' },
+    h('div', { class: 'chips' }, chip(sc.kind === 'technical' ? 'Technical' : 'Tabletop', sc.kind), chip(sc.duration + ' min'), chip(sc.injects.length + ' injects'),
+      sc.roles.map((r) => chip(r.name, 'role'))),
+    paras(sc.summary),
+    sc.assumptions.length ? [label('Ground rules'), bullets(sc.assumptions)] : null,
+    sc.objectives.length ? [label('Objectives'), h('ul', null, sc.objectives.map((o) => h('li', null, o.text, h('div', { class: 'muted small' }, o.criterion))))] : null,
+    sc.injects.map((n) => h('article', { class: 'guide-i' },
+      h('div', { class: 'guide-h' }, h('span', { class: 'mono muted' }, 'T+' + n.at + 'm'), h('h3', null, n.title), h('span', { class: 'muted small' }, [n.clock, n.phase].filter(Boolean).join(' / '))),
+      n.from ? h('p', { class: 'muted small' }, 'From ' + n.from) : null,
+      paras(n.body),
+      n.questions.length ? [label('Ask the room'), bullets(n.questions)] : null,
+      n.expect.length ? [label('Expected actions'), bullets(n.expect)] : null,
+      n.notes ? [label('Notes'), h('p', null, n.notes)] : null)),
+    sc.disclaimer ? h('p', { class: 'muted small' }, sc.disclaimer) : null,
+    h('p', null, btn('Download this scenario to edit', { icon: 'download', onclick: () => download(sc.id + '.scenario.json', 'application/json', JSON.stringify(sc, null, 2) + '\n') })));
+}
+
+async function previewScenario(sc, canUse) {
+  const use = await openDialog(sc.title, scenarioGuide(sc), [{ label: 'Close', value: false }].concat(canUse ? [{ label: 'Use this scenario', kind: 'primary', value: true }] : []), { wide: true });
+  if (use === true) createExercise(sc, false);
 }
 
 async function importScenario(file) {
@@ -56,8 +82,13 @@ function scenarioCard(sc) {
     h('div', { class: 'sc-top' }, chip(sc.kind === 'technical' ? 'Technical' : 'Tabletop', sc.kind), h('span', { class: 'muted' }, sc.duration + ' min, ' + sc.injects.length + ' injects')),
     h('h3', null, sc.title),
     h('p', { class: 'clamp' }, sc.summary),
-    btn('Use this scenario', { kind: 'primary', onclick: () => createExercise(sc, false) }));
+    h('div', { class: 'rowline' },
+      btn('Use this scenario', { kind: 'primary', onclick: () => createExercise(sc, false) }),
+      btn('Preview', { kind: 'ghost', label: 'Preview ' + sc.title, onclick: () => previewScenario(sc, true) })));
 }
+
+const SAVED_SHOWN = 6;
+let savedAll = false;
 
 const SIGN_FONT = {
   T: ['###', '.#.', '.#.', '.#.', '.#.'], H: ['#.#', '#.#', '###', '#.#', '#.#'], I: ['###', '.#.', '.#.', '.#.', '###'],
@@ -134,7 +165,7 @@ function homeView() {
       h('p', null, 'Tabletop and technical incident exercises from one offline file: timed injects, a hash-chained decision log, an after-action report, and an evidence record you can seal and verify.')),
     signView()));
 
-  root.append(h('section', null,
+  const create = h('section', null,
     h('h2', { class: 'sect' }, 'New exercise'),
     h('div', { class: 'cards' },
       BUILTIN.map(scenarioCard),
@@ -146,10 +177,10 @@ function homeView() {
       h('article', { class: 'card sc' },
         h('div', { class: 'sc-top' }, chip('Your own pack')),
         h('h3', null, 'Import a scenario file'),
-        h('p', { class: 'clamp' }, 'A scenario pack is one JSON file. The format is in docs/SCENARIOS.md. The file is checked before it is used.'),
-        filePicker('Choose a file', '.json,application/json', importScenario)))));
+        h('p', { class: 'clamp' }, 'A scenario pack is one JSON file. To write your own, preview a scenario above, download it and edit it. The file is checked before it is used.'),
+        filePicker('Choose a file', '.json,application/json', importScenario))));
 
-  const rows = idx.map((x) => h('tr', null,
+  const rows = idx.slice(0, savedAll ? idx.length : SAVED_SHOWN).map((x) => h('tr', null,
     h('td', null, h('strong', null, x.name || 'Untitled exercise'), x.scenario ? h('div', { class: 'muted small' }, x.scenario) : null),
     h('td', null, x.date || ''),
     h('td', null, chip(statusText(x.status), 'state ' + x.status)),
@@ -160,12 +191,14 @@ function homeView() {
       btn('', { icon: 'download', label: 'Download ' + (x.name || 'exercise'), kind: 'ghost', onclick: () => exportSession(x.id) }),
       btn('', { icon: 'trash', label: 'Delete ' + (x.name || 'exercise'), kind: 'ghost', onclick: () => deleteSession(x) }))));
 
-  root.append(h('section', { class: 'card' },
+  const saved = h('section', { class: 'card', id: 'saved' },
     h('div', { class: 'card-head' }, h('h2', null, 'Exercises on this device'),
       h('div', { class: 'row-actions' }, filePicker('Import exercise', '.json,application/json', importExercise, { kind: 'ghost' }))),
     rows.length
       ? h('div', { class: 'tblwrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['Exercise', 'Date', 'Status', 'Updated', ''].map((t) => h('th', null, t)))), h('tbody', null, rows)))
-      : h('p', { class: 'muted' }, 'Nothing saved yet. Exercises are kept in this browser until you delete them.')));
+      : h('p', { class: 'muted' }, 'Nothing saved yet. Exercises are kept in this browser until you delete them.'),
+    idx.length > rows.length ? btn('Show all ' + idx.length + ' exercises', { kind: 'ghost', onclick: () => { savedAll = true; rerender(); } }) : null);
+  root.append(...(idx.length ? [saved, create] : [create, saved]));
 
   root.append(h('p', { class: 'foot muted small' }, 'NaughtaDrill ' + D.VERSION + '. Everything stays in this browser. The page makes no network requests.'));
   return root;
@@ -187,7 +220,7 @@ function runAgain(id) {
   let r;
   try { r = raw ? D.sanitizeSession(JSON.parse(raw)) : { ok: false, errors: ['That exercise is no longer on this device'] }; } catch (e) { r = { ok: false, errors: ['The saved copy is not valid JSON'] }; }
   if (!r.ok) { errorList('Could not copy that exercise', r.errors); return; }
-  S = D.cloneSetup(r.session, { now: now() });
+  useSession(D.cloneSetup(r.session, { now: now(), date: today() }));
   persist(S);
   toast('New exercise with the same setup. Check it, then start.');
   go('setup');

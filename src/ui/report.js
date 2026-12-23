@@ -1,11 +1,13 @@
 function readiness() {
+  const rated = S.objectives.filter((o) => o.rating).length;
+  const all = S.objectives.length;
   return [
-    ['The exercise has ended', S.clock.state === 'ended' || !!S.seal],
-    ['Every objective is rated', S.objectives.every((o) => o.rating)],
-    ['An overall result is chosen', !!S.result.outcome],
-    ['At least one finding or action is recorded', S.findings.length + S.actions.length > 0],
-    ['Participants are listed', S.participants.length > 0],
-    ['The facilitator has signed off', !!(S.signoff[0] && S.signoff[0].name.trim())]
+    ['End the exercise', S.clock.state === 'ended' || !!S.seal, 'run', '#btn-end'],
+    ['Rate every objective' + (rated < all ? ' (' + rated + ' of ' + all + ')' : ''), rated === all, 'debrief', '#ratings'],
+    ['Choose an overall result', !!S.result.outcome, 'debrief', '#result'],
+    ['Record a finding or an action', S.findings.length + S.actions.length > 0, 'debrief', '#finding-text'],
+    ['List the participants', S.participants.length > 0, 'setup', '#new-p-name'],
+    ['Sign off as the facilitator', !!(S.signoff[0] && S.signoff[0].name.trim()), 'debrief', '#signoff']
   ];
 }
 
@@ -59,9 +61,9 @@ function sealCard() {
   }
   const ended = S.clock.state === 'ended';
   return h('section', { class: 'card' }, h('h2', null, 'Seal'),
-    h('ul', { class: 'ready' }, readiness().map(([t, ok]) => h('li', { class: ok ? 'ok' : 'todo' }, icon(ok ? 'check' : 'circle', 14), t))),
+    checklist(readiness()),
     btn('Seal exercise', { kind: 'primary', icon: 'lock', disabled: !ended, onclick: sealNow }),
-    h('p', { class: 'muted small' }, ended ? 'The report below is a draft until you seal.' : 'End the exercise first.'));
+    h('p', { class: 'muted small' }, ended ? 'The report is a draft until you seal.' : 'End the exercise first.'));
 }
 
 function reportView() {
@@ -70,7 +72,7 @@ function reportView() {
     sealCard(),
     h('section', { class: 'card' }, h('h2', null, 'Export'),
       h('div', { class: 'exports' },
-        exportFiles().map(([label, ic, on, fn]) => btn(label, { icon: 'download', kind: ic === 'zip' ? 'primary' : '', disabled: !on, onclick: fn })),
+        exportFiles().map(([label, ic, on, fn]) => btn(label, { icon: 'download', kind: ic === 'zip' && S.seal ? 'primary' : '', disabled: !on, onclick: fn })),
         btn('Print or save as PDF', { icon: 'print', onclick: printReport }))));
   return h('div', { class: 'report' }, h('div', { class: 'report-main' }, frame), side);
 }

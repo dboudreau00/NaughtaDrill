@@ -31,7 +31,7 @@ function go(v) {
 
 function toHome() {
   saveNow();
-  S = null;
+  useSession(null);
   view = 'home';
   render(true);
 }
@@ -42,7 +42,7 @@ async function openSession(id) {
   let r;
   try { r = D.sanitizeSession(JSON.parse(raw)); } catch (e) { r = { ok: false, errors: ['The saved copy is not valid JSON'] }; }
   if (!r.ok) { await errorList('That saved exercise has problems', r.errors); return; }
-  S = r.session;
+  useSession(r.session);
   if (S.clock.state === 'running') {
     const gap = now() - Date.parse(S.updatedAt);
     if (gap > 120000) {
@@ -50,6 +50,7 @@ async function openSession(id) {
         h('p', null, 'It was last open about ' + Math.max(1, Math.round(gap / 60000)) + ' minutes ago. Count that time as exercise time?'),
         [{ label: 'Pause at the last activity', value: false }, { label: 'Count it', value: true, kind: 'primary' }]);
       act(() => D.recoverRunning(S, count === true, now()));
+      refreshRoom();
     }
   }
   view = defaultView(S);
@@ -58,6 +59,8 @@ async function openSession(id) {
 
 function renderHeader() {
   const inSession = S && view !== 'home' && view !== 'verify';
+  // the run bar shows the state and the clock already
+  $header.classList.toggle('on-run', !!inSession && view === 'run');
   put($header,
     h('button', { type: 'button', class: 'brand', onclick: toHome, 'aria-label': 'NaughtaDrill, all exercises' }, h('span', { class: 'logo' }, icon('clock', 20)), h('span', null, 'NaughtaDrill')),
     inSession ? h('div', { class: 'ex' }, h('span', { class: 'ex-name' }, S.meta.name || 'Untitled exercise'), h('span', { class: 'chip state ' + statusOf(S) }, statusText(statusOf(S)))) : null,
@@ -98,6 +101,7 @@ function render(top) {
   else if (!S || view === 'home') node = homeView();
   else node = { setup: setupView, run: runView, debrief: debriefView, report: reportView }[view]();
   $main.replaceChildren(node);
+  fitLines();
   window.scrollTo(0, top ? 0 : y);
   lastDue = dueIds().join();
   if (top) {
@@ -108,15 +112,18 @@ function render(top) {
 }
 
 function rerender(focusSel) {
+  if (!focusSel) { keepFocus(() => render(false)); return; }
   render(false);
-  if (focusSel) {
-    const el = document.querySelector(focusSel);
-    if (el) el.focus();
-  }
+  const el = document.querySelector(focusSel);
+  if (el) el.focus();
+}
+
+function fitLines() {
+  for (const el of $main.querySelectorAll('textarea.line')) fit(el);
 }
 
 function showHelp() {
-  const rows = [['N', 'Release the next inject'], ['Space', 'Pause or resume the clock'], ['D', 'Write a decision'], ['R', 'Room view'], ['B', 'Blank the room view'], ['Ctrl+Enter', 'Log the decision you are typing'], ['?', 'This list']];
+  const rows = [['N', 'Release the next inject'], ['Space', 'Pause or resume the clock'], ['D', 'Write a decision'], ['R', 'Room view'], ['B', 'Blank the room display'], ['Ctrl+Enter', 'Log the decision you are typing'], ['?', 'This list']];
   openDialog('Keyboard shortcuts', h('table', { class: 'tbl keys' }, h('tbody', null, rows.map(([k, t]) => h('tr', null, h('td', null, h('kbd', null, k)), h('td', null, t))))),
     [{ label: 'Close', value: true, kind: 'primary' }]);
 }
@@ -132,7 +139,7 @@ function onKey(e) {
   if (e.key === '?') { e.preventDefault(); showHelp(); return; }
   if (!S) return;
   if (k === 'r' && S.clock.state !== 'idle') { e.preventDefault(); if (roomOn) closeRoom(); else openRoom(); return; }
-  if (k === 'b' && roomOn) { roomBlank = !roomBlank; refreshRoom(); return; }
+  if (k === 'b' && (roomOn || roomWindowOpen())) { toggleBlank(); return; }
   if (view !== 'run') return;
   if (k === 'n' && running()) { e.preventDefault(); releaseNext(); }
   else if (k === 'd') { e.preventDefault(); const ta = document.getElementById('composer-text'); if (ta && !ta.disabled) ta.focus(); }
@@ -149,7 +156,11 @@ function tick() {
   const docs = [document];
   if (roomWin && !roomWin.closed) docs.push(roomWin.document);
   for (const d of docs) for (const el of d.querySelectorAll('[data-clock]')) if (el.textContent !== t) el.textContent = t;
+  // the second screen was closed, or opened, since the bar was drawn
+  if (view === 'run' && !!document.getElementById('btn-window') === roomWindowOpen()) refreshRun();
   if (S.clock.state !== 'running' || S.seal) return;
+  const next = document.getElementById('next-up');
+  if (next) fillNext(next);
   if (++beat % 60 === 0) { S.updatedAt = new Date(n).toISOString(); persist(S); }
   if (view === 'run') {
     const due = dueIds().join();
@@ -166,6 +177,7 @@ function init() {
   $app.append($header, $tabs, $main, h('div', { id: 'toasts', 'aria-live': 'polite' }));
   window.addEventListener('keydown', onKey);
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && roomOn) closeRoom(); });
+  window.addEventListener('resize', fitLines);
   window.addEventListener('beforeunload', saveNow);
   const failed = (msg) => {
     try { saveNow(); } catch (err) { /* the message below still matters */ }

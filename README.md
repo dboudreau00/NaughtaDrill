@@ -63,12 +63,18 @@ Practice is how that day goes better.
 doubtful backups, an identity provider that cannot be trusted, a supplier breach
 that exposes personal information, and a regional outage with failover. Each has
 timed injects, questions for the facilitator, and the actions a good response
-would take. Import your own pack, or run with no scenario and add injects as you
-go.
+would take. Read a pack in full before you choose it, import your own, or run
+with no scenario and add injects as you go.
 
-**A clock and a queue.** Release injects by hand (`N`), skip them, or add your
-own on the spot. Injects that pass their suggested time are marked due. The
-clock pauses, and paused time is not counted.
+**A setup that says what is missing.** A checklist names what is still open and
+takes you there. Paste the participant list from a spreadsheet instead of typing
+it. Nothing is saved until you change something, so looking around leaves no
+clutter.
+
+**A clock and a queue.** One bar holds the clock, the next inject and the time
+left until it is due. Release injects by hand (`N`), skip them, or add your own on
+the spot. A skipped inject can still be released later, and the log keeps both.
+The clock pauses, and paused time is not counted.
 
 **Expected actions, marked as they happen.** Each inject lists what the room
 should do. Mark each one done, partial or missed while the discussion is still
@@ -87,12 +93,15 @@ them against what was written before the room saw anything.
 **A room display.** Room view puts only the current inject on a projector, in
 large type, with an Exercise tag so a photo of the screen is never mistaken for
 a real incident. Second screen opens the same display in its own window, and it
-follows the exercise as you release injects. Facilitator notes and expected
-actions never appear there.
+follows the exercise as you release injects. Blank either one with `B` while the
+room talks. Facilitator notes and expected actions never appear there.
 
 **A debrief that produces the paperwork.** A summary of the run, objective
 ratings, measured recovery time and data loss against the targets, findings
 with a root cause, actions with an owner and a due date, lessons, and sign-off.
+Expected actions that were missed or only partly done are listed, and one click
+turns each into a finding. Findings and actions can be edited, and a removal can
+be undone.
 
 **A seal and a verifier.** Sealing hashes everything in the exercise into one
 evidence record and makes the exercise read-only. The Verify page, or
@@ -108,7 +117,8 @@ of the old results.
 1. Get `naughtadrill.html` from the root of this repository. Each tagged
    release also attaches it with a `SHA256SUMS` file.
 2. Open it in a browser. There is nothing to install and no server.
-3. Pick a scenario, fill in Setup, and press Start.
+3. Pick a scenario (Preview shows all of it first), fill in Setup, and press
+   Start.
 
 Exercises are saved in the browser as you go. Download a copy from the home page
 or the Report tab to keep it or move it to another machine.
@@ -133,8 +143,12 @@ or the Report tab to keep it or move it to another machine.
     <td><img src="docs/screenshots/08-verify-failed.png" width="430" alt="Verify, failed"><br>Verify: a finding edited after sealing is caught</td>
   </tr>
   <tr>
+    <td><img src="docs/screenshots/11-preview.png" width="430" alt="Scenario preview"><br>Preview: the whole scenario, to read before the day or download and edit</td>
     <td><img src="docs/screenshots/09-home-light.png" width="430" alt="Light theme"><br>Light theme, which follows the operating system until you choose</td>
-    <td align="center"><img src="docs/screenshots/10-phone-home.png" width="200" alt="Phone width"><br>Phone width: every view works without sideways scrolling</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/10-phone-home.png" width="200" alt="Home at phone width"><br>Phone width: every view works without sideways scrolling</td>
+    <td align="center"><img src="docs/screenshots/12-phone-run.png" width="200" alt="Run at phone width"><br>Run on a phone: a released inject comes straight into view</td>
   </tr>
 </table>
 
@@ -155,12 +169,14 @@ flowchart LR
    simulation, failover test, restore test, notification test or full
    interruption. Record the plans you are testing with their versions, the scope
    and limitations, recovery targets, the participants and their roles, and the
-   objectives with a success criterion each.
+   objectives with a success criterion each. Read the injects opens the scenario
+   for a last look.
 2. **Run.** Start the clock and release injects. Mark expected actions, log
    decisions and notes, and put the current inject on the room screen.
-3. **Debrief.** End the exercise, review the summary, rate the objectives, enter
-   the measured recovery time and data loss, and record findings, actions,
-   lessons and sign-off.
+3. **Debrief.** End the exercise, review the summary and the timeline, rate the
+   objectives, enter the measured recovery time and data loss, and record
+   findings, actions, lessons and sign-off. A checklist shows what is left
+   before you seal.
 4. **Report.** Preview the after-action report, seal the exercise, then export,
    print or save it as a PDF.
 
@@ -244,7 +260,9 @@ on a usage error.
 ## Your own scenarios
 
 A scenario pack is one JSON file with roles, objectives and a list of injects.
-Choose it on the home page under Import a scenario file. The file is validated
+The quickest start is an existing one: open Preview on any scenario, choose
+Download this scenario to edit, and change the text. Then pick the file on the
+home page under Import a scenario file. The file is validated
 first, every problem is listed with its path, unknown keys are dropped, and text
 with control or direction characters is refused. The format, the limits and
 some advice on writing a good pack are in [docs/SCENARIOS.md](docs/SCENARIOS.md).
@@ -271,13 +289,14 @@ How to report a vulnerability is in [SECURITY.md](SECURITY.md).
 ## Accessibility and browsers
 
 Every control has an accessible name, the tabs work with the arrow keys, focus
-moves to the new view after navigation, the interface follows the system's
-reduced motion setting, and the light and dark themes keep text contrast above
-4.5 to 1. Phone and tablet widths are tested for sideways scrolling.
+moves to the new view after navigation and keeps its place when a panel is
+redrawn, and the interface follows the system's reduced motion setting. The
+browser test measures every text in both themes against a contrast of 4.5 to 1,
+and checks phone and tablet widths for sideways scrolling.
 
-NaughtaDrill is tested in Chromium. It uses nothing newer than the `dialog`
-element and `replaceChildren`, so current Firefox and Safari should work, but
-they have not been tried.
+The automated tests run in Chromium. An exercise was also walked through from
+setup to report in WebKit, the engine Safari uses. Firefox and Safari themselves
+have not been tried, but the page uses nothing that their current versions lack.
 
 ## Keyboard
 
@@ -288,7 +307,7 @@ they have not been tried.
 | `D` | Write a decision |
 | `Ctrl+Enter` | Log the decision you are typing |
 | `R` | Room view |
-| `B` | Blank the room view |
+| `B` | Blank the room display, in Room view or on the second screen |
 | `Esc` | Close the room view or a dialog |
 | `?` | Show the list |
 
@@ -330,7 +349,10 @@ node build.mjs            # builds naughtadrill.html from src/ and scenarios/
 node build.mjs --check    # fails if naughtadrill.html is out of date
 node --test "test/*.test.mjs"
 node test/e2e.mjs         # headless Chromium drives the whole flow
+node test/e2e.mjs main    # or one part: main, flows, use or themes
 ```
+
+The four browser parts share nothing, so they can run at the same time.
 
 There are no dependencies. The unit and build tests need Node 20 or later. The
 browser run needs `playwright-core` and a Chromium it can launch; set

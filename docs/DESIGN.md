@@ -45,10 +45,16 @@ are plain files that `build.mjs` inlines:
   unless the facilitator chose that.
 - **Corrections are new entries.** Editing a decision in place would defeat the
   chain, and a visible correction is better evidence than a silent fix.
+- **A skip can be taken back.** Releasing a skipped inject adds an entry after the
+  skip. Neither replaces the other, so the log still says what happened.
+- **Drafts belong to one exercise.** Half typed text survives a change of tab, and
+  is dropped when another exercise opens. One organization's words must never
+  appear in another's record.
 - **Paused time is excluded.** The facilitator pauses for breaks, and elapsed
   time per decision is only useful if breaks are out of it. A page that was
   closed while running asks whether to count the gap.
-- **Local storage, with export.** Autosave protects against a closed tab. The
+- **Local storage, with export.** A new exercise is saved from its first change.
+  Autosave protects against a closed tab. The
   exercise file is the real copy. When storage fails, NaughtaDrill says so.
 - **Content security policy in the file.** `default-src 'none'` with inline
   script and style only. The build test also fails on any URL, network call,
@@ -77,6 +83,8 @@ are plain files that `build.mjs` inlines:
   spelling, is ordered, and can be run to a verified seal.
 - `test/build.test.mjs`: the build is current, no network references, text
   rules, and `verify.mjs` against good, edited and wrong-hash files.
-- `test/e2e.mjs`: headless Chromium drives the full flow, then checks hostile
-  input, imports, clock recovery, accessible names and that the page made no
-  requests and logged no errors.
+- `test/e2e.mjs`: headless Chromium in four independent parts. `main` drives the
+  full flow, `flows` checks hostile input, imports, clock recovery and accessible
+  names, `use` checks preparing, running and closing an exercise, and `themes`
+  measures text contrast. Every part fails if the page made a request or logged an
+  error.

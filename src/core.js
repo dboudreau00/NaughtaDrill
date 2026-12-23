@@ -265,7 +265,7 @@
       meta: {
         name: sc ? sc.title : 'Untitled exercise',
         type: sc && sc.kind === 'technical' ? 'simulation' : 'tabletop',
-        date: iso(now).slice(0, 10),
+        date: DATE_RE.test(o.date) ? o.date : iso(now).slice(0, 10),
         facilitator: '', scribe: '', sponsor: '', location: '', scope: '', limitations: '',
         plans: [],
         rtoTarget: '', rtoMeasured: '', rpoTarget: '', rpoMeasured: ''
@@ -294,7 +294,7 @@
   function cloneSetup(s, opts) {
     const o = opts || {};
     const sc = s.scenario ? s.scenario.data : null;
-    const n = newSession({ scenario: sc, custom: s.scenario ? s.scenario.custom : false, id: o.id, now: o.now });
+    const n = newSession({ scenario: sc, custom: s.scenario ? s.scenario.custom : false, id: o.id, now: o.now, date: o.date });
     const m = s.meta;
     Object.assign(n.meta, {
       name: m.name, type: m.type, facilitator: m.facilitator, scribe: m.scribe, sponsor: m.sponsor, location: m.location,
@@ -418,7 +418,8 @@
     assertLive(s);
     if (s.clock.state !== 'running') throw new Error('Resume the exercise to release an inject');
     const inj = findInject(s, id);
-    if (inj.state.status !== 'pending') throw new Error('That inject was already ' + inj.state.status);
+    // a skipped inject can still be played: the log keeps both the skip and the release
+    if (inj.state.status === 'released') throw new Error('That inject was already released');
     assertRoom(s);
     inj.state.status = 'released';
     inj.state.releasedAt = iso(now);
@@ -506,49 +507,99 @@
     return p;
   }
 
-  function addFinding(s, f) {
-    assertEditable(s);
-    if (s.findings.length >= LIMITS.findings) throw new Error('Too many findings');
+  // one line per person: name, then role, split by a tab (a spreadsheet) or by the first comma or semicolon
+  function parsePeople(text) {
+    const out = [];
+    for (const raw of String(text || '').split(/\r?\n/)) {
+      const at = raw.includes('\t') ? raw.indexOf('\t') : raw.search(/[,;]/);
+      const name = cleanText(at < 0 ? raw : raw.slice(0, at), 100).trim();
+      const role = at < 0 ? '' : cleanText(raw.slice(at + 1).split('\t')[0], 60).trim();
+      if (!name || (!out.length && /^name$/i.test(name))) continue;
+      out.push({ name, role });
+    }
+    return out;
+  }
+
+  function findingFields(f) {
     const text = cleanText(f.text, LIMITS.text).trim();
     if (!text) throw new Error('Describe the finding');
-    const item = {
-      id: nextId(s.findings, 'f'),
+    return {
       kind: f.kind === 'strength' ? 'strength' : 'gap',
       category: CATEGORIES.some((c) => c.id === f.category) ? f.category : 'process',
       text,
       rootCause: cleanText(f.rootCause || '', LIMITS.text).trim(),
       inject: cleanText(f.inject || '', 64)
     };
+  }
+
+  function addFinding(s, f) {
+    assertEditable(s);
+    if (s.findings.length >= LIMITS.findings) throw new Error('Too many findings');
+    const item = Object.assign({ id: nextId(s.findings, 'f') }, findingFields(f));
     s.findings.push(item);
     return item;
+  }
+
+  function updateFinding(s, id, f) {
+    assertEditable(s);
+    const item = s.findings.find((x) => x.id === id);
+    if (!item) throw new Error('No such finding');
+    return Object.assign(item, findingFields(f));
+  }
+
+  function actionFields(f) {
+    const text = cleanText(f.text, LIMITS.text).trim();
+    if (!text) throw new Error('Describe the action');
+    return {
+      text,
+      owner: cleanText(f.owner || '', 100).trim(),
+      due: DATE_RE.test(f.due || '') ? f.due : '',
+      priority: PRIORITIES.includes(f.priority) ? f.priority : 'medium',
+      finding: cleanText(f.finding || '', 64)
+    };
   }
 
   function addAction(s, f) {
     assertEditable(s);
     if (s.actions.length >= LIMITS.actions) throw new Error('Too many actions');
-    const text = cleanText(f.text, LIMITS.text).trim();
-    if (!text) throw new Error('Describe the action');
-    const item = {
-      id: nextId(s.actions, 'a'),
-      text,
-      owner: cleanText(f.owner || '', 100).trim(),
-      due: /^\d{4}-\d{2}-\d{2}$/.test(f.due || '') ? f.due : '',
-      priority: PRIORITIES.includes(f.priority) ? f.priority : 'medium',
-      finding: cleanText(f.finding || '', 64),
-      status: 'open'
-    };
+    const item = Object.assign({ id: nextId(s.actions, 'a') }, actionFields(f), { status: 'open' });
     s.actions.push(item);
     return item;
   }
 
+  function updateAction(s, id, f) {
+    assertEditable(s);
+    const item = s.actions.find((x) => x.id === id);
+    if (!item) throw new Error('No such action');
+    return Object.assign(item, actionFields(f));
+  }
+
+  function assertList(listName) {
+    if (!['participants', 'findings', 'actions'].includes(listName)) throw new Error('Unknown list');
+  }
+
   function removeItem(s, listName, id) {
     assertEditable(s);
-    if (!['participants', 'findings', 'actions'].includes(listName)) throw new Error('Unknown list');
-    const i = s[listName].findIndex((x) => x.id === id);
-    if (i < 0) return;
-    s[listName].splice(i, 1);
+    assertList(listName);
+    const index = s[listName].findIndex((x) => x.id === id);
+    if (index < 0) return null;
+    const item = s[listName].splice(index, 1)[0];
+    const linked = [];
     // the next finding can take this id again, so actions must not keep pointing at it
-    if (listName === 'findings') for (const a of s.actions) if (a.finding === id) a.finding = '';
+    if (listName === 'findings') for (const a of s.actions) if (a.finding === id) { a.finding = ''; linked.push(a.id); }
+    return { listName, item, index, linked };
+  }
+
+  // puts back what removeItem returned, under a new id when the old one was taken in the meantime
+  function restoreItem(s, removed) {
+    assertEditable(s);
+    assertList(removed.listName);
+    const list = s[removed.listName];
+    const item = Object.assign({}, removed.item);
+    if (list.some((x) => x.id === item.id)) item.id = nextId(list, item.id.replace(/\d+$/, ''));
+    list.splice(Math.min(removed.index, list.length), 0, item);
+    if (removed.listName === 'findings') for (const a of s.actions) if (removed.linked.includes(a.id) && !a.finding) a.finding = item.id;
+    return item;
   }
 
   function verifyChain(s) {
@@ -1121,7 +1172,7 @@
     VERSION, SCENARIO_SCHEMA, SESSION_SCHEMA, EVIDENCE_SCHEMA, EXERCISE_TYPES, DECISION_TAGS, CATEGORIES, EXPECT_STATES, RATINGS, PRIORITIES, OUTCOMES, LIMITS,
     sha256Hex, sha256Bytes, canonical, randomId, cleanText, fmtElapsed, fmtUtc, typeLabel, tagLabel, categoryLabel, ratingLabel, expectLabel, priorityLabel,
     validateScenario, scenarioHash, newSession, cloneSetup, elapsedMs, startExercise, pauseExercise, resumeExercise, endExercise, recoverRunning,
-    injectList, releaseInject, skipInject, addAdhocInject, markExpect, logEntry, amendEntry, addParticipant, addFinding, addAction, removeItem,
+    injectList, releaseInject, skipInject, addAdhocInject, markExpect, logEntry, amendEntry, addParticipant, parsePeople, addFinding, updateFinding, addAction, updateAction, removeItem, restoreItem,
     chainHead, verifyChain, verifySession, matchesRecorded, summarize, buildEvidence, sealSession, evidenceFile, isEvidence,
     csvCell, actionsCsv, registerRowCsv, esc, renderReportHtml, renderReportMarkdown, crc32, zip, slug, buildBundle, sanitizeSession, utf8
   };

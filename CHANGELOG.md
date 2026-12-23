@@ -1,5 +1,50 @@
 # Changelog
 
+## Unreleased
+
+Easier to prepare, run and close an exercise. The scenario, session and evidence
+formats are unchanged, and files work in both directions with 2.0.1.
+
+Before the exercise
+
+- Preview shows a whole scenario before you use it, and downloads it as a
+  starting point for your own. Setup has the same view under Read the injects.
+- Opening a scenario saves nothing until you change something.
+- Setup has a checklist that leads to what is still open.
+- Paste a list of participants, name then role, to add them all at once.
+- Objectives and criteria wrap instead of hiding their end.
+- Saved exercises come first on the home page once there are any.
+
+During the exercise
+
+- One bar holds the clock, Release next, the next inject and the time left until
+  it is due. More of the current inject fits on a laptop screen.
+- A skipped inject can be released after all. The log keeps both entries.
+- The second screen can be blanked, from the bar or with `B`.
+- On a phone, a released inject comes into view and the inject list stays short.
+
+After the exercise
+
+- Expected actions that were missed or partly done are listed in the debrief, and
+  one click turns each into a finding.
+- Findings and actions can be edited. Removing one, or a plan, a participant or an
+  objective, can be undone.
+- The debrief has the timeline, a checklist and a button that signs with the
+  names from Setup.
+
+Fixes
+
+- Text typed but not yet logged or added is kept when you change tabs, and no
+  longer shows up in the next exercise you open.
+- Run again starts at the first inject, not at the one last looked at.
+- The second screen no longer keeps showing an exercise that was closed.
+- Keyboard focus stays where it was after marking an action or releasing an inject.
+- Start is no longer stuck disabled after an empty name is filled in.
+- A new exercise is dated by the local day, not the day in UTC.
+- Messages no longer cover the export buttons.
+- Key hints, log numbers and skipped injects meet the 4.5 to 1 contrast the README
+  promises.
+
 ## 2.0.1
 
 Fixes.

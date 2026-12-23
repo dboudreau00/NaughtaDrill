@@ -12,7 +12,15 @@ const root = path.join(here, '..');
 const pwPath = process.env.NAUGHTADRILL_PLAYWRIGHT || 'playwright-core';
 const { chromium } = require(pwPath);
 const shots = process.env.NAUGHTADRILL_SHOTS || '';
-const out = process.env.NAUGHTADRILL_OUT || path.join(root, '.e2e-out');
+// the parts share nothing, so each can run in its own process at the same time: node test/e2e.mjs main
+const PARTS = ['main', 'flows', 'use', 'themes'];
+const only = process.argv[2] || '';
+if (only && !PARTS.includes(only)) {
+  console.error('Unknown part. Use one of: ' + PARTS.join(', '));
+  process.exit(2);
+}
+const part = (name) => !only || only === name;
+const out = path.join(process.env.NAUGHTADRILL_OUT || path.join(root, '.e2e-out'), only || 'all');
 fs.mkdirSync(out, { recursive: true });
 if (shots) fs.mkdirSync(shots, { recursive: true });
 const url = pathToFileURL(path.join(root, 'naughtadrill.html')).href;
@@ -23,9 +31,11 @@ let count = 0;
 
 async function step(name, fn) {
   count++;
+  const from = Date.now();
   try {
     await fn();
-    console.log('  ok    ' + name);
+    const ms = Date.now() - from;
+    console.log('  ok    ' + name + (ms > 1000 ? ' (' + (ms / 1000).toFixed(1) + ' s)' : ''));
   } catch (e) {
     console.log('  FAIL  ' + name + '\n        ' + String(e && e.message).split('\n').slice(0, 8).join('\n        '));
     if (page) await page.screenshot({ path: path.join(out, 'fail-' + count + '.png') }).catch(() => {});
@@ -51,6 +61,36 @@ async function clean(label) {
   assert.equal(hit, null, label + ' shows stray text: ' + (hit && hit[0]));
 }
 
+// text that falls short of 4.5 to 1 against what is behind it, disabled controls aside
+const lowContrast = () => page.evaluate(() => {
+  const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  const rgba = (css) => {
+    g.clearRect(0, 0, 1, 1);
+    g.fillStyle = css;
+    g.fillRect(0, 0, 1, 1);
+    const d = g.getImageData(0, 0, 1, 1).data;
+    return [d[0], d[1], d[2], d[3] / 255];
+  };
+  const over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3]));
+  const lum = (c) => c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const bad = [];
+  for (const el of document.querySelectorAll('#app *, dialog *')) {
+    const own = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!own || !el.getClientRects().length || el.matches(':disabled, :disabled *, option, .sr')) continue;
+    const chain = [];
+    for (let e = el; e; e = e.parentElement) chain.unshift(getComputedStyle(e));
+    let back = rgba(getComputedStyle(document.body).backgroundColor).slice(0, 3);
+    let opacity = 1;
+    for (const st of chain) { back = over(rgba(st.backgroundColor), back); opacity *= Number(st.opacity); }
+    const ink = rgba(getComputedStyle(el).color);
+    ink[3] *= opacity;
+    const pair = [lum(over(ink, back)), lum(back)].sort((a, b) => b - a);
+    const ratio = (pair[0] + 0.05) / (pair[1] + 0.05);
+    if (ratio < 4.5) bad.push(el.className + ' "' + el.textContent.trim().slice(0, 30) + '" ' + ratio.toFixed(2));
+  }
+  return bad;
+});
+
 function watch(p, label) {
   p.on('console', (m) => {
     if (m.type() !== 'error' && m.type() !== 'warning') return;
@@ -72,8 +112,21 @@ const names = { ic: 'Avery Chen', sec: 'Rowan Dubois', legal: 'Maya Tessier', pr
 let sessionFile = '';
 let evidenceFile = '';
 
-console.log('Main flow');
-{
+const dialog = () => page.locator('dialog[open]');
+const startIt = async () => {
+  await page.getByRole('button', { name: 'Start exercise' }).click();
+  await page.locator('#run-left').or(dialog()).first().waitFor();
+  if (await dialog().count()) await dialog().getByRole('button', { name: 'Start', exact: true }).click();
+  await page.locator('#run-left').waitFor();
+};
+const endIt = async () => {
+  await page.getByRole('button', { name: 'End exercise' }).click();
+  await dialog().getByRole('button', { name: 'End exercise' }).click();
+  await page.locator('#findings').waitFor();
+};
+
+if (part('main')) {
+  console.log('Main flow');
   const context = await browser.newContext(ctxOpts);
   page = await context.newPage();
   watch(page, 'A');
@@ -125,7 +178,7 @@ console.log('Main flow');
     assert.equal(await page.getByRole('tab', { name: 'Run' }).getAttribute('aria-selected'), 'true');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'main');
     await page.getByRole('tab', { name: 'Setup' }).click();
-    assert.equal(await page.locator('#objectives input').first().isDisabled(), true);
+    assert.equal(await page.locator('#objectives textarea').first().isDisabled(), true);
     await page.getByRole('tab', { name: 'Run' }).click();
   });
 
@@ -183,7 +236,7 @@ console.log('Main flow');
     await page.locator('#composer-text').fill('Payroll will run on Thursday from the offline copy if verification passes.');
     await page.locator('#btn-note').click();
     const dec = page.locator('#run-log .log-i.decision').first();
-    await dec.getByRole('button', { name: 'Correct' }).click();
+    await dec.getByRole('button', { name: 'Add correction' }).click();
     await page.getByLabel('Correction').fill('Avery Chen is commander, Rowan Dubois leads containment.');
     await page.getByRole('button', { name: 'Save correction' }).click();
     await page.locator('#run-log .log-i.amend').waitFor();
@@ -281,6 +334,8 @@ console.log('Main flow');
     await page.getByLabel('Observations').fill('The room reached the right decisions in the right order once the backup question was raised. It took until the fourth inject to ask which copy was safe.');
     await page.getByLabel('Lessons learned').fill('Test a restore and write down the date. Give the privacy officer a seat in the first hour.');
     await page.getByLabel('Facilitator name').fill('Jordan Ellis');
+    assert.equal(await page.getByRole('button', { name: 'Sign as Jordan Ellis, today' }).isVisible(), false);
+    assert.equal(await page.getByRole('button', { name: 'Sign as Priya Raman, today' }).isVisible(), true);
     await page.getByLabel('Facilitator date').fill('2026-11-29');
     const summary = await page.locator('#summary').innerText();
     assert.match(summary, /injects released\s+10 of 11/i);
@@ -335,13 +390,6 @@ console.log('Main flow');
     fs.writeFileSync(sessionFile, JSON.stringify(session, null, 2));
     evidenceFile = path.join(out, 'evidence.json');
     fs.writeFileSync(evidenceFile, JSON.stringify(ev, null, 2));
-  });
-
-  await step('single file exports download', async () => {
-    for (const label of ['Report (.html)', 'Report (.md)', 'Actions (.csv)', 'Register row (.csv)', 'Evidence (.json)', 'Exercise (.json)']) {
-      const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: label }).click()]);
-      assert.ok(dl.suggestedFilename().startsWith('q4-ransomware-tabletop-2026-11-29'), dl.suggestedFilename());
-    }
   });
 
   await step('verify accepts the sealed exercise and the evidence file', async () => {
@@ -399,7 +447,9 @@ console.log('Main flow');
     await page.locator('table.tbl tbody tr').getByRole('button', { name: 'Open', exact: true }).click();
     await page.getByRole('heading', { name: 'Sealed' }).waitFor();
     await page.getByRole('tab', { name: 'Debrief' }).click();
-    assert.equal(await page.locator('#findings textarea').isDisabled(), true);
+    assert.equal(await page.locator('#findings textarea').count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Edit finding f1' }).isDisabled(), true);
+    assert.equal(await page.getByLabel('Observations').isDisabled(), true);
   });
 
   await step('the light theme works and is remembered', async () => {
@@ -416,8 +466,8 @@ console.log('Main flow');
   await context.close();
 }
 
-console.log('Independent flows');
-{
+if (part('flows')) {
+  console.log('Independent flows');
   const context = await browser.newContext(Object.assign({}, ctxOpts, { viewport: { width: 1360, height: 860 } }));
   page = await context.newPage();
   watch(page, 'B');
@@ -641,6 +691,318 @@ console.log('Independent flows');
   });
 
   await context.close();
+}
+
+if (part('use')) {
+  console.log('Everyday use');
+  const context = await browser.newContext(Object.assign({}, ctxOpts, { viewport: { width: 1366, height: 700 } }));
+  page = await context.newPage();
+  watch(page, 'C');
+  await page.goto(url);
+  const home = () => page.getByRole('button', { name: 'NaughtaDrill, all exercises' }).click();
+  const rows = page.locator('#saved tbody tr');
+  const card = (title) => page.locator('article.sc', { hasText: title });
+  const active = () => page.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.textContent || document.activeElement.tagName);
+
+  await step('a scenario can be read in full, downloaded, edited and imported', async () => {
+    await page.getByRole('button', { name: 'Preview Ransomware' }).click();
+    assert.equal(await dialog().locator('.guide-i').count(), 10);
+    assert.match(await dialog().innerText(), /Ask the room/i);
+    await clean('preview');
+    await shot('11-preview');
+    const [dl] = await Promise.all([page.waitForEvent('download'), dialog().getByRole('button', { name: 'Download this scenario to edit' }).click()]);
+    const file = path.join(out, 'edit-me.json');
+    await dl.saveAs(file);
+    const sc = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(D.validateScenario(sc).ok, true);
+    await dialog().getByRole('button', { name: 'Close' }).click();
+    sc.title = 'Our own ransomware pack';
+    fs.writeFileSync(file, JSON.stringify(sc));
+    await card('Import a scenario file').locator('input[type=file]').setInputFiles(file);
+    assert.equal(await page.getByLabel('Exercise name').inputValue(), 'Our own ransomware pack');
+    await home();
+  });
+
+  await step('looking at a scenario saves nothing until something is edited', async () => {
+    assert.equal(await rows.count(), 0);
+    await page.getByRole('button', { name: 'Preview Ransomware' }).click();
+    await dialog().getByRole('button', { name: 'Use this scenario' }).click();
+    await page.getByLabel('Exercise name').waitFor();
+    await home();
+    assert.equal(await rows.count(), 0);
+    await card('Ransomware').getByRole('button', { name: 'Use this scenario' }).click();
+    await page.getByLabel('Location', { exact: true }).fill('Room 4');
+    await home();
+    assert.equal(await rows.count(), 1);
+    await rows.first().getByRole('button', { name: 'Open', exact: true }).click();
+  });
+
+  await step('the setup checklist leads to what is open and follows the edits', async () => {
+    const check = page.locator('#setup-check');
+    await check.getByRole('button', { name: 'Name the facilitator' }).click();
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'ex-facilitator');
+    await page.keyboard.type('Jordan Ellis');
+    assert.equal(await check.getByRole('button', { name: 'Name the facilitator' }).count(), 0);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'ex-facilitator');
+    await page.getByLabel('Exercise name').fill('');
+    await page.getByRole('button', { name: 'Start exercise' }).click();
+    await page.locator('.toast.error', { hasText: 'Name the exercise first' }).waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'ex-name');
+    await page.keyboard.type('Everyday use');
+  });
+
+  await step('a pasted list adds every participant, and a removal can be undone', async () => {
+    await page.locator('#new-p-name').focus();
+    await page.evaluate(() => {
+      const d = new DataTransfer();
+      d.setData('text/plain', 'Name\tRole\nAvery Chen\tIncident commander\nRowan Dubois\tSecurity lead\nMaya Tessier\tLegal counsel');
+      document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }));
+    });
+    const people = page.locator('#participants').getByLabel('Participant name', { exact: true });
+    const list = () => people.evaluateAll((els) => els.map((e) => e.value));
+    assert.deepEqual(await list(), ['Avery Chen', 'Rowan Dubois', 'Maya Tessier']);
+    await page.getByRole('button', { name: 'Remove Rowan Dubois' }).click();
+    assert.deepEqual(await list(), ['Avery Chen', 'Maya Tessier']);
+    await people.first().fill('Avery Chen-Roy');
+    await page.locator('.toast', { hasText: 'Removed Rowan Dubois' }).getByRole('button', { name: 'Undo' }).click();
+    assert.deepEqual(await list(), ['Avery Chen-Roy', 'Rowan Dubois', 'Maya Tessier']);
+  });
+
+  await step('long objectives wrap in full and stay on one line of text', async () => {
+    const last = page.getByLabel('Success criterion 5');
+    await last.fill('A criterion that goes on '.repeat(12) + '\nand has a line break');
+    assert.equal((await last.inputValue()).includes('\n'), false);
+    assert.deepEqual(await page.locator('textarea.line').evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).length), 0);
+  });
+
+  await step('an objective cannot come back after the start has locked them', async () => {
+    await page.getByRole('button', { name: 'Remove objective 5' }).click();
+    await startIt();
+    await page.locator('.toast', { hasText: 'Removed the objective' }).getByRole('button', { name: 'Undo' }).click();
+    await page.locator('.toast.error', { hasText: 'locked since the start' }).waitFor();
+    await page.getByRole('tab', { name: 'Setup' }).click();
+    assert.equal(await page.locator('#objectives .obj').count(), 4);
+    await page.getByRole('tab', { name: 'Run' }).click();
+  });
+
+  await step('the run bar names the next inject, and a laptop screen shows the first expected action', async () => {
+    assert.match(await page.locator('#next-up').innerText(), /Due now\s+Shared drives will not open/);
+    await page.getByRole('button', { name: 'Release next' }).click();
+    assert.match(await page.locator('#next-up').innerText(), /Next in 0:0\d:\d\d\s+Endpoint alert/);
+    const box = await page.locator('.explist .seg').first().boundingBox();
+    assert.ok(box.y + box.height <= 700, 'the first expected action ends at ' + (box.y + box.height));
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), 0);
+  });
+
+  await step('the keyboard keeps its place, and Space still pauses after a mouse click', async () => {
+    await page.locator('.explist li').nth(1).getByRole('button', { name: 'Partial' }).focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await active(), 'Partial');
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-pressed')), 'true');
+    await page.locator('.explist li').first().getByRole('button', { name: 'Missed' }).click();
+    const released = await page.locator('.inj.released').count();
+    await page.keyboard.press('Space');
+    await page.getByRole('button', { name: 'Resume' }).waitFor();
+    await page.keyboard.press('Space');
+    await page.getByRole('button', { name: 'Pause' }).waitFor();
+    assert.equal(await page.locator('.inj.released').count(), released);
+  });
+
+  await step('a half typed decision is still there after a look at another tab', async () => {
+    await page.locator('#composer-text').fill('Declare, and ');
+    await page.getByRole('tab', { name: 'Setup' }).click();
+    await page.getByRole('tab', { name: 'Run' }).click();
+    assert.equal(await page.locator('#composer-text').inputValue(), 'Declare, and ');
+    await page.locator('#composer-text').press('Control+Enter');
+    await page.getByRole('tab', { name: 'Setup' }).click();
+    await page.getByRole('tab', { name: 'Run' }).click();
+    assert.equal(await page.locator('#composer-text').inputValue(), '');
+  });
+
+  await step('a skipped inject can be released after all', async () => {
+    await page.locator('.inj').last().click();
+    await page.locator('.inj', { hasText: 'Endpoint alert' }).click();
+    const head = await page.locator('#run-left .col-head').boundingBox();
+    const row = await page.locator('.inj.focus').boundingBox();
+    assert.ok(row.y >= head.y + head.height, 'the chosen inject is under the heading');
+    await page.locator('.spot').getByRole('button', { name: 'Skip' }).click();
+    await page.locator('.inj', { hasText: 'Endpoint alert' }).click();
+    await page.locator('.spot').getByRole('button', { name: 'Release after all' }).click();
+    await page.locator('.inj.released', { hasText: 'Endpoint alert' }).waitFor();
+    assert.match(await page.locator('#run-log').innerText(), /Skipped: Endpoint alert/);
+  });
+
+  await step('the second screen can be blanked, and shows nothing once the exercise is closed', async () => {
+    const [popup] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: 'Second screen' }).click()]);
+    const h1 = popup.locator('.room-main h1');
+    await h1.filter({ hasText: 'Endpoint alert' }).waitFor();
+    await page.locator('.spot').getByText('On the second screen').waitFor();
+    await page.bringToFront();
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.keyboard.press('b');
+    await h1.filter({ hasText: 'Discussion' }).waitFor();
+    await page.getByRole('button', { name: 'Unblank screen' }).click();
+    await h1.filter({ hasText: 'Endpoint alert' }).waitFor();
+    await home();
+    await h1.filter({ hasText: 'No exercise open' }).waitFor();
+    assert.equal((await popup.locator('body').innerText()).includes('Everyday use'), false);
+    await page.locator('.resume').getByRole('button', { name: 'Resume' }).click();
+    await h1.filter({ hasText: 'Endpoint alert' }).waitFor();
+    await popup.close();
+    await page.getByRole('button', { name: 'Second screen' }).waitFor({ timeout: 5000 });
+    const [quick] = await Promise.all([page.waitForEvent('popup'), page.getByRole('button', { name: 'Second screen' }).click()]);
+    await quick.close();
+    await page.getByRole('button', { name: 'Second screen' }).waitFor({ timeout: 5000 });
+  });
+
+  await step('missed actions become findings that can be edited, removed and restored', async () => {
+    await page.getByRole('tab', { name: 'Debrief' }).click();
+    await page.locator('#debrief-check').getByRole('button', { name: 'End the exercise' }).click();
+    assert.equal(await active(), 'End exercise');
+    await endIt();
+    const misses = page.locator('.misses li');
+    assert.equal(await misses.count(), 2);
+    await page.locator('#finding-text').fill('Half a finding');
+    await misses.first().getByRole('button', { name: /^Add as a gap/ }).click();
+    assert.equal(await misses.count(), 1);
+    assert.match(await page.locator('#findings tbody').innerText(), /Missed: /);
+    await page.locator('#action-text').fill('Fix it');
+    await page.locator('#actions').getByLabel('Finding').selectOption('f1');
+    await page.locator('#actions').getByRole('button', { name: 'Add action' }).click();
+
+    await page.getByRole('button', { name: 'Edit finding f1' }).click();
+    await page.locator('#finding-text').fill('The service desk was never told');
+    await page.getByRole('button', { name: 'Save finding' }).click();
+    assert.match(await page.locator('#findings tbody').innerText(), /The service desk was never told/);
+    assert.equal(await page.locator('#finding-text').inputValue(), 'Half a finding');
+    await page.getByRole('button', { name: 'Edit action a1' }).click();
+    await page.getByLabel('Action owner').fill('Rowan Dubois');
+    await page.getByRole('button', { name: 'Save action' }).click();
+    assert.match(await page.locator('#actions tbody').innerText(), /For finding f1\s+Rowan Dubois/);
+
+    await page.getByRole('button', { name: 'Remove finding f1' }).click();
+    assert.equal(await page.locator('#findings tbody tr').count(), 0);
+    assert.doesNotMatch(await page.locator('#actions tbody').innerText(), /For finding/);
+    await page.locator('.toast', { hasText: 'Removed finding f1' }).getByRole('button', { name: 'Undo' }).click();
+    assert.equal(await page.locator('#findings tbody tr').count(), 1);
+    assert.match(await page.locator('#actions tbody').innerText(), /For finding f1/);
+  });
+
+  await step('the debrief checklist counts down to a sign-off', async () => {
+    const check = page.locator('#debrief-check');
+    for (let i = 0; i < 4; i++) {
+      assert.match(await check.innerText(), new RegExp('Rate every objective \\(' + i + ' of 4\\)'));
+      await page.locator('.obj-rate').nth(i).getByRole('button', { name: 'Met', exact: true }).click();
+    }
+    await page.locator('#suggest').getByRole('button', { name: 'Use it' }).click();
+    await page.getByRole('button', { name: 'Sign as Jordan Ellis, today' }).click();
+    assert.equal(await page.getByLabel('Facilitator name').inputValue(), 'Jordan Ellis');
+    assert.equal(await check.getByRole('button').count(), 0);
+    await page.locator('#debrief-log summary').click();
+    assert.ok(await page.locator('#debrief-log .log-i').count() > 8);
+    await clean('debrief');
+    await page.getByRole('button', { name: 'Continue to the report' }).click();
+    await page.getByRole('button', { name: 'Seal exercise' }).click();
+    assert.equal(await dialog().getByText('Still open:').count(), 0);
+    await dialog().getByRole('button', { name: 'Seal exercise' }).click();
+    assert.ok((await page.locator('iframe.report-frame').getAttribute('srcdoc')).includes('All integrity checks passed'));
+  });
+
+  await step('single file exports download', async () => {
+    const labels = ['Report (.html)', 'Report (.md)', 'Actions (.csv)', 'Register row (.csv)', 'Evidence (.json)', 'Exercise (.json)'];
+    const got = [];
+    const all = new Promise((done) => page.on('download', (dl) => { if (got.push(dl.suggestedFilename()) === labels.length) done(); }));
+    for (const label of labels) await page.getByRole('button', { name: label }).click();
+    let timer;
+    await Promise.race([all, new Promise((_, no) => { timer = setTimeout(() => no(new Error('only these arrived: ' + got.join(', '))), 20000); })]);
+    clearTimeout(timer);
+    const apart = await page.evaluate(() => {
+      const a = document.getElementById('toasts').getBoundingClientRect();
+      const b = document.querySelector('.exports').getBoundingClientRect();
+      return a.width > 0 && (a.right <= b.left || a.bottom <= b.top);
+    });
+    assert.equal(apart, true, 'the download message covers the export buttons');
+    assert.deepEqual(got.map((x) => x.replace(/\d{4}-\d{2}-\d{2}/, 'DATE')).sort(), ['-aar.html', '-aar.md', '-actions.csv', '-evidence.json', '-register-row.csv', '.session.json'].map((x) => 'everyday-use-DATE' + x));
+  });
+
+  await step('nothing half typed in one exercise shows up in another', async () => {
+    await home();
+    await page.getByRole('button', { name: 'Run Everyday use again' }).click();
+    await startIt();
+    assert.equal(await page.locator('.inj-h').innerText(), 'Shared drives will not open');
+    await page.locator('#composer-text').fill('Private to this exercise');
+    await endIt();
+    assert.equal(await page.locator('#finding-text').inputValue(), '');
+    await page.locator('#finding-text').fill('Private to this exercise');
+    await home();
+    await card('Regional outage').getByRole('button', { name: 'Use this scenario' }).click();
+    await startIt();
+    assert.equal(await page.locator('#composer-text').inputValue(), '');
+    await endIt();
+    assert.equal(await page.locator('#finding-text').inputValue(), '');
+  });
+
+  await step('on a phone a released inject comes into view', async () => {
+    await home();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await card('A supplier breach').getByRole('button', { name: 'Use this scenario' }).click();
+    await startIt();
+    await page.getByRole('button', { name: 'Release next' }).click();
+    const box = await page.locator('.inj-h').boundingBox();
+    assert.ok(box.y > 40 && box.y < 300, 'the title is at ' + box.y);
+    await shot('12-phone-run');
+  });
+
+  await context.close();
+
+  await step('a new exercise is dated by the local day, not the day in UTC', async () => {
+    const far = await browser.newContext(Object.assign({}, ctxOpts, { timezoneId: 'Pacific/Auckland' }));
+    page = await far.newPage();
+    watch(page, 'D');
+    await page.clock.setFixedTime(new Date('2026-11-29T20:30:00Z'));
+    await page.goto(url);
+    await page.getByRole('button', { name: 'Start blank' }).click();
+    assert.equal(await page.getByLabel('Date', { exact: true }).inputValue(), '2026-11-30');
+    await far.close();
+  });
+}
+
+if (part('themes')) {
+  console.log('Themes');
+  for (const theme of ['dark', 'light']) {
+    await step('every text in the ' + theme + ' theme has a contrast of at least 4.5 to 1', async () => {
+      const ctx = await browser.newContext(Object.assign({}, ctxOpts, { colorScheme: theme, reducedMotion: 'reduce' }));
+      page = await ctx.newPage();
+      watch(page, 'E');
+      await page.goto(url);
+      const look = async (where) => assert.deepEqual(await lowContrast(), [], where);
+      await look('home');
+      await page.getByRole('button', { name: 'Preview Ransomware' }).click();
+      await look('preview');
+      await dialog().getByRole('button', { name: 'Use this scenario' }).click();
+      await look('setup');
+      await startIt();
+      await look('run, due');
+      await page.getByRole('button', { name: 'Release next' }).click();
+      for (const [i, mark] of ['Missed', 'Partial', 'Done'].entries()) await page.locator('.explist li').nth(i % 2).getByRole('button', { name: mark }).click();
+      await page.locator('#composer .tagb').first().click();
+      await page.locator('#composer-text').fill('Declare');
+      await look('run, a tag chosen');
+      await page.locator('#btn-decision').click();
+      await page.locator('.inj').nth(1).click();
+      await page.locator('.spot').getByRole('button', { name: 'Skip' }).click();
+      await look('run');
+      await endIt();
+      await page.locator('#debrief-log summary').click();
+      for (const [i, mark] of ['Met', 'Partly', 'Not met'].entries()) await page.locator('.obj-rate').nth(i).getByRole('button', { name: mark, exact: true }).click();
+      await look('debrief');
+      await page.getByRole('tab', { name: 'Report' }).click();
+      await look('report');
+      await page.getByRole('button', { name: 'Verify', exact: true }).click();
+      await look('verify');
+      await ctx.close();
+    });
+  }
 }
 
 await browser.close();
