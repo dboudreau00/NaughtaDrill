@@ -5,6 +5,10 @@ scenario file. The file is checked before it is used, every problem is listed
 with its path, keys that are not in this format are dropped, and text that
 contains control characters or text-direction overrides is refused.
 
+The easiest way to start is from a scenario that works: open Preview on the home
+page, choose Download this scenario to edit, and change the `id`, the title and
+the text.
+
 ## A minimal pack
 
 ```json
