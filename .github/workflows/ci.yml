@@ -23,7 +23,11 @@ jobs:
         run: node --test "test/*.test.mjs"
 
   browser:
-    runs-on: ubuntu-latest
+    # the layout checks are measured with Windows fonts
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
