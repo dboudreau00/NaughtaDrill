@@ -22,8 +22,25 @@ jobs:
       - name: unit and build tests
         run: node --test "test/*.test.mjs"
 
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # installed outside the checkout, so the repository keeps no dependencies
+      - name: install Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" playwright-core@1.65.1
+          node "$RUNNER_TEMP/pw/node_modules/playwright-core/cli.js" install --with-deps chromium
+      - name: browser run
+        run: |
+          export NAUGHTADRILL_PLAYWRIGHT="$RUNNER_TEMP/pw/node_modules/playwright-core"
+          node test/e2e.mjs
+
   release:
-    needs: test
+    needs: [test, browser]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
